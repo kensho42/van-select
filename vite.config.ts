@@ -7,18 +7,10 @@ export default defineConfig({
       entry: "src/index.ts",
       formats: ["es"],
       fileName: "index",
+      cssFileName: "styles",
     },
     rollupOptions: {
       external: ["vanjs-core"],
-      output: {
-        assetFileNames: (assetInfo) => {
-          if (assetInfo.names.includes("styles.css")) {
-            return "styles.css";
-          }
-
-          return "assets/[name]-[hash][extname]";
-        },
-      },
     },
   },
   test: {
