@@ -9,7 +9,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "van-select": "workspace:*",
+    "van-select": "file:..",
     "vanjs-core": "^1.6.0"
   },
   "devDependencies": {

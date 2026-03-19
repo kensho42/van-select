@@ -6,9 +6,7 @@ export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   resolve: {
     alias: {
-      "van-select": fileURLToPath(
-        new URL("../../packages/van-select/src/index.ts", import.meta.url),
-      ),
+      "van-select": fileURLToPath(new URL("../src/index.ts", import.meta.url)),
     },
   },
   server: {

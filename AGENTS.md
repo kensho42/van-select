@@ -6,8 +6,9 @@ This file is for agent-oriented guidance. Keep `README.md` developer-centric and
 
 ## Repo Layout
 
-- `packages/van-select`: library source, tests, and build config
-- `apps/demo`: demo app and visual validation surface
+- `src`: library source and build entrypoint
+- `tests`: library tests
+- `demo`: demo app and visual validation surface
 
 ## Commands
 
@@ -25,7 +26,7 @@ This file is for agent-oriented guidance. Keep `README.md` developer-centric and
 - Treat `van-select` as the public library package name.
 - Keep the public API VanJS-native and controlled by `van.state`.
 - Prefer targeted edits over broad refactors.
-- Keep demo changes in `apps/demo` and library changes in `packages/van-select`.
+- Keep demo changes in `demo` and library changes in the root `src` tree.
 - If the public API changes, update the relevant docs anywhere in the repo before finishing.
 - If new API surface is added, add or update examples so the docs show real usage, not just a symbol list.
 

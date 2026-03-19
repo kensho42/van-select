@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "van-select": ["../src/index.ts"],
+      "van-select/*": ["../src/*"]
+    },
+    "types": ["node"]
+  },
+  "include": ["src", "vite.config.ts"]
+}

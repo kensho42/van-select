@@ -24,7 +24,7 @@ npm install van-select vanjs-core
 bun run dev
 ```
 
-This starts the demo app in `apps/demo`, which imports the library from local source.
+This starts the demo app in `demo`, which imports the library from local source.
 
 ## Verification
 
@@ -138,11 +138,11 @@ Select({
 
 ### Theming
 
-Import the default styles with `import "van-select/styles.css";`. The stylesheet is also exposed at [packages/van-select/src/ui/styles.css](/Users/kren/Documents/van-select/packages/van-select/src/ui/styles.css) in the source tree. Override CSS variables or add a `themeClass`.
+Import the default styles with `import "van-select/styles.css";`. The stylesheet is also exposed at [src/ui/styles.css](/Users/kren/Documents/van-select/src/ui/styles.css) in the source tree. Override CSS variables or add a `themeClass`.
 
 ## Demo
 
-The demo in [apps/demo](/Users/kren/Documents/van-select/apps/demo) includes scenarios for:
+The demo in [demo](/Users/kren/Documents/van-select/demo) includes scenarios for:
 
 - local single select
 - local multi select
@@ -155,4 +155,4 @@ The demo in [apps/demo](/Users/kren/Documents/van-select/apps/demo) includes sce
 
 ## Testing
 
-Library tests live in [packages/van-select/tests](/Users/kren/Documents/van-select/packages/van-select/tests).
+Library tests live in [tests](/Users/kren/Documents/van-select/tests).

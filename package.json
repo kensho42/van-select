@@ -1,24 +1,46 @@
 {
-  "name": "van-select-workspace",
-  "private": true,
-  "version": "0.1.0",
-  "packageManager": "bun@1.3.10",
+  "name": "van-select",
+  "version": "0.1.1",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "files": [
+    "dist"
+  ],
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "demo"
   ],
   "scripts": {
-    "build": "bun run --filter van-select build && bun run --filter demo build",
-    "check": "bun run lint && bun run typecheck && bun run test && bun run build",
-    "dev": "bun run --filter demo dev",
+    "build": "vite build",
+    "build:demo": "cd demo && bun run build",
+    "check": "bun run lint && bun run typecheck && bun run test && bun run build && bun run build:demo",
+    "dev": "cd demo && bun run dev",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "publish:package": "bun run --filter van-select publish:npm",
-    "test": "bun run --filter van-select test",
-    "typecheck": "bun run --filter van-select typecheck && bun run --filter demo typecheck"
+    "publish:npm": "bun run build && npm publish --access public",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit && cd demo && bun run typecheck"
+  },
+  "peerDependencies": {
+    "vanjs-core": "^1.6.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.8",
-    "typescript": "^5.9.3"
+    "@testing-library/dom": "^10.4.1",
+    "@types/node": "^25.5.0",
+    "jsdom": "^29.0.0",
+    "typescript": "^5.9.3",
+    "vanjs-core": "^1.6.0",
+    "vite": "^8.0.1",
+    "vite-plugin-dts": "^4.5.4",
+    "vitest": "^4.1.0"
   }
 }
