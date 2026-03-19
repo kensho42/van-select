@@ -1,0 +1,158 @@
+# VanSelect
+
+`VanSelect` is a VanJS select component with a controlled `van.state` API, built in TypeScript and styled with CSS variables.
+
+## Install
+
+`van-select` depends on `vanjs-core` as a peer dependency, so install both packages in your app.
+
+Using Bun:
+
+```bash
+bun add van-select vanjs-core
+```
+
+Using npm:
+
+```bash
+npm install van-select vanjs-core
+```
+
+## Development
+
+```bash
+bun run dev
+```
+
+This starts the demo app in `apps/demo`, which imports the library from local source.
+
+## Verification
+
+```bash
+bun run check
+```
+
+Useful commands:
+
+```bash
+bun run lint
+bun run typecheck
+bun run test
+bun run build
+bun run format
+```
+
+## Library
+
+The public package is `van-select`. It exports a single `Select` component and the supporting types:
+
+- `SelectOption`
+- `SelectOptionGroup`
+- `SelectOptionInput`
+- `SelectProps`
+
+### Example
+
+```ts
+import van from "vanjs-core";
+import { Select } from "van-select";
+import type { SelectOption } from "van-select";
+import "van-select/styles.css";
+
+const options: SelectOption<string>[] = [
+  { value: "sprinter", label: "Mercedes Sprinter" },
+  { value: "transit", label: "Ford Transit" },
+  { value: "ducato", label: "Fiat Ducato" },
+];
+
+const value = van.state<SelectOption<string> | null>(null);
+const inputValue = van.state("");
+
+van.add(
+  Select({
+    options,
+    value,
+    inputValue,
+    clearable: true,
+    placeholder: "Choose a van",
+  }),
+);
+```
+
+### Multi Select
+
+```ts
+const value = van.state<SelectOption<string>[]>([]);
+const inputValue = van.state("");
+
+van.add(
+  Select({
+    multiple: true,
+    options,
+    value,
+    inputValue,
+    maxVisibleSelections: 2,
+    placeholder: "Add vans",
+  }),
+);
+```
+
+### Async lookup
+
+Pass `loadOptions(query)` for remote search.
+
+```ts
+Select({
+  options: [],
+  value,
+  inputValue,
+  debounceMs: 180,
+  loadOptions: async (query) => fetch(`/api/vans?q=${encodeURIComponent(query)}`).then((r) => r.json()),
+  loadingText: "Searching remote inventory...",
+  noOptionsText: "No matches found",
+  errorText: (message) => `Search failed: ${message}`,
+});
+```
+
+### Props
+
+- `options`
+- `value`
+- `inputValue?`
+- `multiple?`
+- `clearable?`
+- `disabled?`
+- `placeholder?`
+- `themeClass?`
+- `debounceMs?`
+- `loadOptions?`
+- `loadingText?`
+- `emptyText?`
+- `noOptionsText?`
+- `maxVisibleSelections?`
+- `errorText?`
+- `onOpenChange?`
+- `onSearch?`
+- `formatOptionLabel?`
+- `formatValueLabel?`
+
+### Theming
+
+Import the default styles with `import "van-select/styles.css";`. The stylesheet is also exposed at [packages/van-select/src/ui/styles.css](/Users/kren/Documents/van-select/packages/van-select/src/ui/styles.css) in the source tree. Override CSS variables or add a `themeClass`.
+
+## Demo
+
+The demo in [apps/demo](/Users/kren/Documents/van-select/apps/demo) includes scenarios for:
+
+- local single select
+- local multi select
+- grouped options
+- disabled state
+- clearable state
+- async search
+- loading, empty, and error states
+- custom theming
+
+## Testing
+
+Library tests live in [packages/van-select/tests](/Users/kren/Documents/van-select/packages/van-select/tests).

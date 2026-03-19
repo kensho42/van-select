@@ -1,0 +1,183 @@
+:root {
+  --van-select-background: #ffffff;
+  --van-select-border: #c7cbd6;
+  --van-select-border-active: #1747c9;
+  --van-select-chip-background: #ebefff;
+  --van-select-chip-color: #12318d;
+  --van-select-danger: #b42318;
+  --van-select-focus-ring: rgba(23, 71, 201, 0.18);
+  --van-select-menu-shadow: 0 18px 40px rgba(15, 23, 42, 0.15);
+  --van-select-muted: #6a7282;
+  --van-select-option-active: #eef3ff;
+  --van-select-option-hover: #f5f8ff;
+  --van-select-option-highlight: #dfe9ff;
+  --van-select-radius: 16px;
+  --van-select-surface: #f7f8fb;
+  --van-select-text: #111827;
+  --van-select-disabled-opacity: 0.42;
+  --van-select-disabled-text: #9aa3b2;
+}
+
+.van-select {
+  color: var(--van-select-text);
+  font-family: "Instrument Sans", "Avenir Next", sans-serif;
+  position: relative;
+}
+
+.van-select__control {
+  align-items: center;
+  background: var(--van-select-background);
+  border: 1px solid var(--van-select-border);
+  border-radius: var(--van-select-radius);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  cursor: text;
+  display: flex;
+  gap: 10px;
+  min-height: 54px;
+  padding: 10px 12px;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    background 120ms ease;
+}
+
+.van-select--open .van-select__control,
+.van-select__control:focus-within {
+  border-color: var(--van-select-border-active);
+  box-shadow: 0 0 0 4px var(--van-select-focus-ring);
+}
+
+.van-select--disabled .van-select__control {
+  background: var(--van-select-surface);
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.van-select__value {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.van-select__input {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  flex: 1;
+  font: inherit;
+  min-width: 96px;
+  outline: none;
+  padding: 0;
+}
+
+.van-select__input::placeholder,
+.van-select__placeholder {
+  color: var(--van-select-muted);
+}
+
+.van-select__single-value {
+  min-width: 0;
+}
+
+.van-select__chip {
+  align-items: center;
+  background: var(--van-select-chip-background);
+  border-radius: 999px;
+  color: var(--van-select-chip-color);
+  display: inline-flex;
+  font-size: 0.94rem;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+.van-select__chip--summary {
+  background: var(--van-select-surface);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  color: var(--van-select-muted);
+}
+
+.van-select__chip-remove,
+.van-select__clear {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.van-select__indicators {
+  align-items: center;
+  color: var(--van-select-muted);
+  display: inline-flex;
+  gap: 10px;
+}
+
+.van-select__menu {
+  background: var(--van-select-background);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  border-radius: calc(var(--van-select-radius) + 2px);
+  box-shadow: var(--van-select-menu-shadow);
+  left: 0;
+  margin-top: 10px;
+  max-height: 280px;
+  overflow: auto;
+  padding: 10px;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+}
+
+.van-select__group-label {
+  color: var(--van-select-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 10px 10px 6px;
+  text-transform: uppercase;
+}
+
+.van-select__option {
+  align-items: center;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  padding: 11px 12px;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    opacity 120ms ease;
+}
+
+.van-select__option:hover:not([data-disabled="true"]) {
+  background: var(--van-select-option-hover);
+}
+
+.van-select__option[data-highlighted="true"] {
+  background: var(--van-select-option-highlight);
+}
+
+.van-select__option[data-selected="true"] {
+  background: var(--van-select-option-active);
+}
+
+.van-select__option[data-disabled="true"] {
+  color: var(--van-select-disabled-text);
+  cursor: not-allowed;
+  opacity: var(--van-select-disabled-opacity);
+}
+
+.van-select__message {
+  color: var(--van-select-muted);
+  padding: 14px 12px;
+}
+
+.van-select__message--error {
+  color: var(--van-select-danger);
+}

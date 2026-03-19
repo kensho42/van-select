@@ -1,0 +1,576 @@
+import type { State } from "vanjs-core";
+import van from "vanjs-core";
+
+import {
+  applyOptionSelection,
+  createAsyncRequestManager,
+  type FlatOption,
+  filterLocalOptions,
+  flattenOptions,
+  getNextHighlightIndex,
+  removeLastValue,
+} from "../state/utils";
+import type {
+  MultiSelectValue,
+  SelectAsyncState,
+  SelectFormatLabel,
+  SelectOption,
+  SelectProps,
+  SelectValue,
+  SingleSelectValue,
+} from "../types";
+
+const { button, div, input, span } = van.tags;
+
+let nextId = 0;
+
+const makeId = (prefix: string) => {
+  nextId += 1;
+  return `${prefix}-${nextId}`;
+};
+
+const normalizeChild = (value: Node | string) =>
+  typeof value === "string" ? document.createTextNode(value) : value;
+
+const isMultiValue = <TValue>(
+  value: SelectValue<TValue>,
+): value is MultiSelectValue<TValue> => Array.isArray(value);
+
+const isSelected = <TValue>(
+  selectedValue: SelectValue<TValue>,
+  option: SelectOption<TValue>,
+) =>
+  isMultiValue(selectedValue)
+    ? selectedValue.some((value) => Object.is(value.value, option.value))
+    : Boolean(selectedValue && Object.is(selectedValue.value, option.value));
+
+const formatOptionNode = <TValue>(
+  option: SelectOption<TValue>,
+  formatter?: SelectFormatLabel<TValue>,
+) => normalizeChild(formatter ? formatter(option) : option.label);
+
+const placeholderText = <TValue>(
+  value: SelectValue<TValue>,
+  multiple: boolean,
+  inputValue: string,
+  placeholder: string,
+) => {
+  if (inputValue) {
+    return "";
+  }
+
+  if (multiple) {
+    return isMultiValue(value) && value.length === 0 ? placeholder : "";
+  }
+
+  return value ? "" : placeholder;
+};
+
+const groupVisibleOptions = <TValue>(options: FlatOption<TValue>[]) => {
+  const groups: Array<{
+    groupLabel: string | null;
+    options: FlatOption<TValue>[];
+  }> = [];
+
+  for (const option of options) {
+    const lastGroup = groups.at(-1);
+    if (lastGroup && lastGroup.groupLabel === option.groupLabel) {
+      lastGroup.options.push(option);
+      continue;
+    }
+
+    groups.push({
+      groupLabel: option.groupLabel,
+      options: [option],
+    });
+  }
+
+  return groups;
+};
+
+const setMessage = (
+  menu: HTMLDivElement,
+  role: "alert" | "note" | "status",
+  text: string,
+  extraClass?: string,
+) => {
+  const message = div(
+    {
+      class: `van-select__message${extraClass ? ` ${extraClass}` : ""}`,
+      role,
+    },
+    text,
+  );
+  menu.replaceChildren(message);
+};
+
+export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
+  const multiple = Boolean(props.multiple);
+  const selectionState = props.value as State<SelectValue<TValue>>;
+  const inputState = props.inputValue ?? van.state("");
+  const isOpen = van.state(false);
+  const isFocused = van.state(false);
+  const highlightIndex = van.state(-1);
+  const asyncState = van.state<SelectAsyncState>(
+    props.loadOptions ? "idle" : "success",
+  );
+  const asyncError = van.state<string | null>(null);
+  const visibleOptions = van.state<FlatOption<TValue>[]>(
+    props.loadOptions ? [] : filterLocalOptions(props.options, inputState.val),
+  );
+  const menuId = makeId("van-select-menu");
+  const listboxId = makeId("van-select-listbox");
+  const requestManager = props.loadOptions
+    ? createAsyncRequestManager<SelectOption<TValue>>({
+        debounceMs: props.debounceMs ?? 150,
+        loadOptions: props.loadOptions,
+      })
+    : null;
+
+  const placeholder = props.placeholder ?? "Select...";
+  const loadingText = props.loadingText ?? "Loading options...";
+  const noOptionsText =
+    props.noOptionsText ?? props.emptyText ?? "No options found";
+
+  const applyRootClassName = () => {
+    root.className = [
+      "van-select",
+      isOpen.val ? "van-select--open" : "",
+      props.disabled ? "van-select--disabled" : "",
+      props.themeClass ?? "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
+
+  const refreshHighlight = () => {
+    highlightIndex.val = -1;
+  };
+
+  const applyLocalSearch = () => {
+    visibleOptions.val = filterLocalOptions(props.options, inputState.val);
+    asyncState.val = "success";
+    asyncError.val = null;
+    refreshHighlight();
+  };
+
+  const applyAsyncSearch = async () => {
+    if (!requestManager || !isOpen.val) {
+      return;
+    }
+
+    asyncState.val = "loading";
+    asyncError.val = null;
+    syncDom();
+
+    const result = await requestManager.request(inputState.val);
+    if (!result.accepted) {
+      return;
+    }
+
+    if (result.error) {
+      visibleOptions.val = [];
+      asyncState.val = "error";
+      asyncError.val = result.error.message;
+      highlightIndex.val = -1;
+      syncDom();
+      return;
+    }
+
+    visibleOptions.val = flattenOptions(result.options);
+    asyncState.val = "success";
+    asyncError.val = null;
+    refreshHighlight();
+    syncDom();
+  };
+
+  const syncOptions = () => {
+    if (props.loadOptions) {
+      void applyAsyncSearch();
+      return;
+    }
+
+    applyLocalSearch();
+  };
+
+  const openMenu = () => {
+    if (props.disabled || isOpen.val) {
+      return;
+    }
+
+    isOpen.val = true;
+    props.onOpenChange?.(true);
+    syncOptions();
+    syncDom();
+  };
+
+  const closeMenu = () => {
+    if (!isOpen.val) {
+      return;
+    }
+
+    isOpen.val = false;
+    props.onOpenChange?.(false);
+    highlightIndex.val = -1;
+    syncDom();
+  };
+
+  const clearInputAfterSelection = () => {
+    inputState.val = "";
+    props.onSearch?.("");
+  };
+
+  const selectOption = (option: SelectOption<TValue>) => {
+    if (option.disabled) {
+      return;
+    }
+
+    selectionState.val = applyOptionSelection(
+      selectionState.val,
+      option,
+      multiple,
+    ) as typeof selectionState.val;
+
+    if (!multiple) {
+      clearInputAfterSelection();
+      closeMenu();
+      syncDom();
+      return;
+    }
+
+    inputState.val = "";
+    props.onSearch?.("");
+    syncOptions();
+    syncDom();
+  };
+
+  const handleBackspace = () => {
+    if (!multiple || inputState.val) {
+      return;
+    }
+
+    const currentValue = selectionState.val;
+    if (!isMultiValue(currentValue) || currentValue.length === 0) {
+      return;
+    }
+
+    selectionState.val = removeLastValue(
+      currentValue,
+    ) as typeof selectionState.val;
+    syncDom();
+  };
+
+  const root = div();
+
+  const valueContainer = div({ class: "van-select__value" });
+  const selectedValueContainer = div();
+  const indicators = div({ class: "van-select__indicators" });
+  const menu = div({
+    class: "van-select__menu",
+    id: menuId,
+  });
+  const control = div(
+    {
+      class: "van-select__control",
+      onmousedown: (event: MouseEvent) => {
+        if (
+          props.disabled ||
+          (event.target instanceof HTMLElement &&
+            Boolean(event.target.closest("button")))
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        openMenu();
+        inputElement.focus();
+      },
+    },
+    valueContainer,
+    indicators,
+  );
+
+  const inputElement = input({
+    "aria-autocomplete": "list",
+    "aria-controls": listboxId,
+    class: "van-select__input",
+    disabled: props.disabled ?? false,
+    id: makeId("van-select-input"),
+    onblur: () => {
+      isFocused.val = false;
+    },
+    onclick: () => {
+      openMenu();
+    },
+    onfocus: () => {
+      isFocused.val = true;
+      openMenu();
+    },
+    oninput: (event: Event) => {
+      const target = event.target as HTMLInputElement;
+      inputState.val = target.value;
+      props.onSearch?.(target.value);
+      openMenu();
+      syncOptions();
+      syncDom();
+    },
+    onkeydown: (event: KeyboardEvent) => {
+      switch (event.key) {
+        case "ArrowDown":
+          event.preventDefault();
+          openMenu();
+          highlightIndex.val = getNextHighlightIndex(
+            visibleOptions.val,
+            highlightIndex.val,
+            1,
+          );
+          syncDom();
+          break;
+        case "ArrowUp":
+          event.preventDefault();
+          openMenu();
+          highlightIndex.val = getNextHighlightIndex(
+            visibleOptions.val,
+            highlightIndex.val,
+            -1,
+          );
+          syncDom();
+          break;
+        case "Enter": {
+          if (!isOpen.val) {
+            return;
+          }
+
+          event.preventDefault();
+          const highlighted =
+            highlightIndex.val >= 0
+              ? visibleOptions.val[highlightIndex.val]?.option
+              : inputState.val.trim()
+                ? visibleOptions.val.find(({ option }) => !option.disabled)
+                    ?.option
+                : undefined;
+          if (highlighted) {
+            selectOption(highlighted);
+          }
+          break;
+        }
+        case "Escape":
+          event.preventDefault();
+          closeMenu();
+          break;
+        case "Backspace":
+          handleBackspace();
+          break;
+        default:
+          break;
+      }
+    },
+    role: "combobox",
+    type: "text",
+  });
+
+  van.add(valueContainer, selectedValueContainer, inputElement);
+
+  const renderValue = () => {
+    const currentValue = selectionState.val;
+    const nodes: Node[] = [];
+
+    if (multiple && isMultiValue(currentValue)) {
+      const maxVisibleSelections =
+        props.maxVisibleSelections ?? Number.POSITIVE_INFINITY;
+      const visibleSelections = currentValue.slice(0, maxVisibleSelections);
+      const hiddenSelectionCount = Math.max(
+        0,
+        currentValue.length - visibleSelections.length,
+      );
+
+      for (const option of visibleSelections) {
+        const chip = span(
+          { class: "van-select__chip" },
+          formatOptionNode(option, props.formatValueLabel),
+          button(
+            {
+              "aria-label": `Remove ${option.label}`,
+              class: "van-select__chip-remove",
+              onclick: (event: MouseEvent) => {
+                event.stopPropagation();
+                selectionState.val = currentValue.filter(
+                  (value) => !Object.is(value.value, option.value),
+                ) as typeof selectionState.val;
+                syncDom();
+              },
+              onmousedown: (event: MouseEvent) => {
+                event.preventDefault();
+                event.stopPropagation();
+              },
+              type: "button",
+            },
+            "×",
+          ),
+        );
+        nodes.push(chip);
+      }
+
+      if (hiddenSelectionCount > 0) {
+        nodes.push(
+          span(
+            {
+              "aria-label": `${hiddenSelectionCount} more selected items`,
+              class: "van-select__chip van-select__chip--summary",
+            },
+            `+${hiddenSelectionCount}`,
+          ),
+        );
+      }
+    } else if (!multiple && currentValue && !inputState.val) {
+      nodes.push(
+        span(
+          { class: "van-select__single-value" },
+          formatOptionNode(
+            currentValue as SingleSelectValue<TValue> & SelectOption<TValue>,
+            props.formatValueLabel,
+          ),
+        ),
+      );
+    }
+
+    selectedValueContainer.replaceChildren(...nodes);
+  };
+
+  const renderIndicators = () => {
+    const currentValue = selectionState.val;
+    const hasValue = isMultiValue(currentValue)
+      ? currentValue.length > 0
+      : Boolean(currentValue);
+    const nodes: Node[] = [];
+
+    if (props.clearable && hasValue && !props.disabled) {
+      nodes.push(
+        button(
+          {
+            "aria-label": "Clear selection",
+            class: "van-select__clear",
+            onclick: (event: MouseEvent) => {
+              event.stopPropagation();
+              selectionState.val = (
+                multiple ? [] : null
+              ) as typeof selectionState.val;
+              clearInputAfterSelection();
+              syncOptions();
+              syncDom();
+            },
+            onmousedown: (event: MouseEvent) => {
+              event.preventDefault();
+              event.stopPropagation();
+            },
+            type: "button",
+          },
+          "Clear",
+        ),
+      );
+    }
+
+    nodes.push(span({}, isOpen.val ? "▲" : "▼"));
+    indicators.replaceChildren(...nodes);
+  };
+
+  const renderMenu = () => {
+    if (!isOpen.val) {
+      menu.replaceChildren();
+      return;
+    }
+
+    if (asyncState.val === "loading") {
+      setMessage(menu, "status", loadingText);
+      return;
+    }
+
+    if (asyncState.val === "error") {
+      const formatter = props.errorText;
+      const message =
+        typeof formatter === "function"
+          ? formatter(asyncError.val ?? "Failed to load options")
+          : (formatter ?? asyncError.val ?? "Failed to load options");
+      setMessage(menu, "alert", message, "van-select__message--error");
+      return;
+    }
+
+    if (visibleOptions.val.length === 0) {
+      setMessage(menu, "note", noOptionsText);
+      return;
+    }
+
+    const listbox = div({
+      id: listboxId,
+      role: "listbox",
+    });
+
+    for (const group of groupVisibleOptions(visibleOptions.val)) {
+      if (group.groupLabel) {
+        listbox.append(
+          div({ class: "van-select__group-label" }, group.groupLabel),
+        );
+      }
+
+      for (const item of group.options) {
+        const index = visibleOptions.val.findIndex((option) =>
+          Object.is(option.option.value, item.option.value),
+        );
+        listbox.append(
+          div(
+            {
+              "aria-selected": String(
+                isSelected(selectionState.val, item.option),
+              ),
+              class: "van-select__option",
+              "data-disabled": String(Boolean(item.option.disabled)),
+              "data-highlighted": String(highlightIndex.val === index),
+              "data-selected": String(
+                isSelected(selectionState.val, item.option),
+              ),
+              onclick: () => selectOption(item.option),
+              role: "option",
+            },
+            formatOptionNode(item.option, props.formatOptionLabel),
+          ),
+        );
+      }
+    }
+
+    menu.replaceChildren(listbox);
+  };
+
+  van.add(root, control, menu);
+
+  const syncDom = () => {
+    applyRootClassName();
+    inputElement.value = inputState.val;
+    inputElement.placeholder = placeholderText(
+      selectionState.val,
+      multiple,
+      inputState.val,
+      placeholder,
+    );
+    inputElement.setAttribute("aria-expanded", String(isOpen.val));
+    menu.hidden = !isOpen.val;
+    renderValue();
+    renderIndicators();
+    renderMenu();
+  };
+
+  const outsideClickHandler = (event: MouseEvent) => {
+    if (!root.contains(event.target as Node)) {
+      closeMenu();
+    }
+  };
+
+  document.addEventListener("mousedown", outsideClickHandler);
+
+  if (!props.loadOptions) {
+    applyLocalSearch();
+  }
+
+  syncDom();
+
+  return root;
+};

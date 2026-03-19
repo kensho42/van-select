@@ -1,0 +1,323 @@
+:root {
+  color-scheme: light;
+  --demo-bg: #07111f;
+  --demo-bg-soft: #0f1a2f;
+  --demo-card: rgba(11, 18, 35, 0.74);
+  --demo-card-border: rgba(159, 176, 217, 0.2);
+  --demo-card-border-strong: rgba(184, 199, 244, 0.34);
+  --demo-shadow: 0 24px 70px rgba(5, 10, 20, 0.42);
+  --demo-text: #ecf2ff;
+  --demo-text-muted: #aec0e0;
+  --demo-accent: #7dd3fc;
+  --demo-accent-strong: #c4b5fd;
+  --demo-snippet-bg: rgba(5, 11, 22, 0.8);
+  --demo-snippet-border: rgba(169, 190, 230, 0.14);
+  --demo-radius-xl: 28px;
+  --demo-radius-lg: 22px;
+  --demo-radius-md: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(125, 211, 252, 0.16),
+      transparent 28%
+    ),
+    radial-gradient(
+      circle at 86% 8%,
+      rgba(196, 181, 253, 0.14),
+      transparent 26%
+    ),
+    linear-gradient(180deg, #040814 0%, var(--demo-bg) 56%, #0b1425 100%);
+  color: var(--demo-text);
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+body::before {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 52px 52px;
+  content: "";
+  inset: 0;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65), transparent 92%);
+  pointer-events: none;
+  position: fixed;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+pre {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.demo-shell {
+  margin: 0 auto;
+  max-width: 1320px;
+  padding: 44px 22px 72px;
+}
+
+.hero {
+  background:
+    linear-gradient(145deg, rgba(18, 28, 54, 0.86), rgba(8, 13, 28, 0.8)),
+    radial-gradient(
+      circle at top right,
+      rgba(125, 211, 252, 0.16),
+      transparent 32%
+    );
+  border: 1px solid rgba(184, 199, 244, 0.14);
+  border-radius: var(--demo-radius-xl);
+  box-shadow: var(--demo-shadow);
+  padding: 34px;
+}
+
+.hero__eyebrow,
+.scenario-card__eyebrow,
+.scenario-card__label {
+  color: var(--demo-accent);
+  font-size: 0.77rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero__title {
+  font-family: "Iowan Old Style", "Palatino Linotype", serif;
+  font-size: clamp(2.6rem, 4vw, 4.6rem);
+  font-weight: 700;
+  line-height: 0.96;
+  margin: 14px 0 12px;
+  max-width: 12ch;
+}
+
+.hero__lede {
+  color: var(--demo-text-muted);
+  font-size: 1.02rem;
+  margin: 0;
+  max-width: 74ch;
+}
+
+.hero__notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.hero__note {
+  background: rgba(125, 211, 252, 0.1);
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  border-radius: 999px;
+  color: #d6f3ff;
+  font-size: 0.82rem;
+  padding: 8px 12px;
+}
+
+.scenario-grid {
+  display: grid;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.scenario-card {
+  background: var(--demo-card);
+  border: 1px solid var(--demo-card-border);
+  border-radius: var(--demo-radius-xl);
+  box-shadow: var(--demo-shadow);
+  overflow: hidden;
+}
+
+.scenario-card__heading {
+  padding: 24px 24px 12px;
+}
+
+.scenario-card__title {
+  font-family: "Iowan Old Style", "Palatino Linotype", serif;
+  font-size: clamp(1.3rem, 1.6vw, 1.8rem);
+  margin: 10px 0 8px;
+}
+
+.scenario-card__description {
+  color: var(--demo-text-muted);
+  margin: 0;
+  max-width: 76ch;
+}
+
+.scenario-card__body {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  padding: 0 24px 24px;
+}
+
+.scenario-card__demo,
+.scenario-card__meta {
+  min-width: 0;
+}
+
+.scenario-card__demo {
+  align-self: start;
+  padding-top: 8px;
+}
+
+.scenario-card__meta {
+  display: grid;
+  gap: 14px;
+}
+
+.scenario-card__block {
+  background: rgba(5, 11, 22, 0.5);
+  border: 1px solid var(--demo-snippet-border);
+  border-radius: var(--demo-radius-lg);
+  padding: 16px;
+}
+
+.scenario-card__snippet,
+.scenario-card__output-value {
+  background: var(--demo-snippet-bg);
+  border: 1px solid rgba(179, 198, 235, 0.1);
+  border-radius: 14px;
+  color: #edf4ff;
+  font-family: "SFMono-Regular", "SF Mono", "Cascadia Mono", monospace;
+  font-size: 0.83rem;
+  overflow: auto;
+  padding: 14px;
+}
+
+.scenario-card__snippet {
+  margin-top: 10px;
+}
+
+.scenario-card__output {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.scenario-card__output-row {
+  margin: 0;
+}
+
+.scenario-card__output-label {
+  color: var(--demo-text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.scenario__live {
+  background: linear-gradient(
+    180deg,
+    rgba(9, 15, 28, 0.28),
+    rgba(9, 15, 28, 0.12)
+  );
+  border: 1px solid rgba(184, 199, 244, 0.14);
+  border-radius: var(--demo-radius-lg);
+  padding: 18px;
+}
+
+.scenario__live .van-select {
+  width: 100%;
+}
+
+.theme-aurora {
+  --van-select-background: #f4fbff;
+  --van-select-border: #00b8d9;
+  --van-select-border-active: #0c7cff;
+  --van-select-chip-background: #d9f7ff;
+  --van-select-chip-color: #004b64;
+  --van-select-danger: #d92d20;
+  --van-select-focus-ring: rgba(0, 184, 217, 0.22);
+  --van-select-menu-shadow: 0 24px 50px rgba(1, 64, 90, 0.2);
+  --van-select-muted: #3e5c74;
+  --van-select-option-active: #e1f8ff;
+  --van-select-option-highlight: #c9f2ff;
+  --van-select-radius: 20px;
+  --van-select-surface: #effbff;
+  --van-select-text: #062434;
+}
+
+.theme-aurora .van-select__control {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.96),
+    rgba(236, 251, 255, 0.98)
+  );
+  border-width: 2px;
+}
+
+.theme-aurora .van-select__chip {
+  background: linear-gradient(135deg, #cffafe, #bae6fd);
+  color: #083344;
+}
+
+.theme-aurora .van-select__menu {
+  border-color: rgba(0, 184, 217, 0.2);
+}
+
+.theme-aurora__option,
+.theme-aurora__value {
+  align-items: center;
+  display: inline-flex;
+  gap: 10px;
+}
+
+.theme-aurora__swatch {
+  align-items: center;
+  background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+  border-radius: 999px;
+  color: white;
+  display: inline-flex;
+  font-size: 0.74rem;
+  height: 22px;
+  justify-content: center;
+  width: 22px;
+}
+
+.theme-aurora__text {
+  font-weight: 650;
+}
+
+@media (max-width: 960px) {
+  .scenario-card__body {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .demo-shell {
+    padding-inline: 14px;
+  }
+
+  .scenario-card__heading,
+  .scenario-card__body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .scenario__live {
+    padding: 14px;
+  }
+}

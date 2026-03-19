@@ -1,0 +1,678 @@
+import type { SelectOption, SelectOptionInput, SelectProps } from "van-select";
+import { Select } from "van-select";
+import type { State } from "vanjs-core";
+import van from "vanjs-core";
+
+import "./styles.css";
+
+const { article, div, h1, h2, h3, p, pre, section, span } = van.tags;
+
+type ScenarioOutput = {
+  label: string;
+  value: () => unknown;
+};
+
+type ScenarioCardConfig = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  snippet: string;
+  live: Node;
+  output: ScenarioOutput[];
+  accent?: string;
+};
+
+type DemoSingleSelectProps<TValue> = Omit<
+  SelectProps<TValue>,
+  "multiple" | "value"
+> & {
+  multiple?: false;
+  value: State<SelectOption<TValue> | null>;
+};
+
+type DemoMultiSelectProps<TValue> = Omit<SelectProps<TValue>, "value"> & {
+  multiple: true;
+  value: State<SelectOption<TValue>[]>;
+};
+
+const option = <TValue>(
+  value: TValue,
+  label: string,
+  extras?: Partial<SelectOption<TValue>>,
+): SelectOption<TValue> => ({
+  value,
+  label,
+  ...extras,
+});
+
+const formatJson = (value: unknown) => JSON.stringify(value, null, 2);
+
+const attachScenario = (
+  _title: string,
+  _description: string,
+  selectNode: HTMLDivElement,
+  mount?: (root: HTMLDivElement) => void,
+) => {
+  const root = div({ class: "scenario__live" }, selectNode);
+  mount?.(root);
+  return root;
+};
+
+const createOutput = (items: ScenarioOutput[]) =>
+  div(
+    { class: "scenario__output" },
+    items.map((item) =>
+      section(
+        { class: "scenario__output-row" },
+        h3({ class: "scenario__output-label" }, item.label),
+        pre({ class: "scenario__output-value" }, () =>
+          formatJson(item.value()),
+        ),
+      ),
+    ),
+  );
+
+const createScenarioCard = ({
+  eyebrow,
+  title,
+  description,
+  snippet,
+  live,
+  output,
+  accent,
+}: ScenarioCardConfig) =>
+  article(
+    {
+      class: ["scenario-card", accent ? accent : ""].filter(Boolean).join(" "),
+    },
+    div(
+      { class: "scenario-card__heading" },
+      span({ class: "scenario-card__eyebrow" }, eyebrow),
+      h2({ class: "scenario-card__title" }, title),
+      p({ class: "scenario-card__description" }, description),
+    ),
+    div(
+      { class: "scenario-card__body" },
+      div({ class: "scenario-card__demo" }, live),
+      div(
+        { class: "scenario-card__meta" },
+        div(
+          { class: "scenario-card__block" },
+          span({ class: "scenario-card__label" }, "Usage snippet"),
+          pre({ class: "scenario-card__snippet" }, snippet),
+        ),
+        div(
+          { class: "scenario-card__block" },
+          span({ class: "scenario-card__label" }, "Current state"),
+          createOutput(output),
+        ),
+      ),
+    ),
+  );
+
+const makeSelect = <TValue>(
+  props: DemoSingleSelectProps<TValue> | DemoMultiSelectProps<TValue>,
+): HTMLDivElement => Select(props as SelectProps<TValue>);
+
+const localVehicleOptions: SelectOptionInput<string>[] = [
+  option("sprinter", "Mercedes Sprinter"),
+  option("transit", "Ford Transit"),
+  option("ducato", "Fiat Ducato"),
+  option("crafter", "Volkswagen Crafter"),
+  option("proace", "Toyota Proace"),
+];
+
+const fleetGroups: SelectOptionInput<string>[] = [
+  {
+    label: "Cargo",
+    options: [
+      option("sprinter-cargo", "Sprinter Cargo"),
+      option("transit-cargo", "Transit Cargo"),
+      option("ducato-cargo", "Ducato Cargo", { disabled: true }),
+    ],
+  },
+  {
+    label: "Passenger",
+    options: [
+      option("sprinter-tourer", "Sprinter Tourer"),
+      option("transit-custom", "Transit Custom"),
+      option("proace-van", "Proace Van"),
+    ],
+  },
+  {
+    label: "Electric",
+    options: [
+      option("e-transit", "E-Transit"),
+      option("e-sprinter", "eSprinter"),
+    ],
+  },
+];
+
+const remoteOptions = [
+  option("atlas", "Atlas"),
+  option("aurora", "Aurora"),
+  option("delta", "Delta"),
+  option("ember", "Ember"),
+  option("harbor", "Harbor"),
+  option("signal", "Signal"),
+  option("solstice", "Solstice"),
+  option("voyager", "Voyager"),
+];
+
+const createFocusOnMount = (root: HTMLDivElement) => {
+  queueMicrotask(() => {
+    root.querySelector<HTMLInputElement>("input.van-select__input")?.focus();
+  });
+};
+
+const createAsyncLoadOptions = (mode: "loading" | "empty" | "error") => {
+  return async (query: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 900));
+
+    if (mode === "error") {
+      throw new Error(`Remote directory unavailable for "${query}"`);
+    }
+
+    if (mode === "empty") {
+      return [];
+    }
+
+    const normalizedQuery = query.trim().toLowerCase();
+
+    return remoteOptions.filter((item) =>
+      item.label.toLowerCase().includes(normalizedQuery),
+    );
+  };
+};
+
+const app = div({ class: "demo-shell" });
+
+const hero = section(
+  { class: "hero" },
+  span({ class: "hero__eyebrow" }, "VanSelect demo workspace"),
+  h1({ class: "hero__title" }, "Scenario-driven validation harness"),
+  p(
+    { class: "hero__lede" },
+    "Each panel pairs a live Select, a compact usage snippet, and a visible state readout so the demo works as both documentation and a manual regression surface.",
+  ),
+  div(
+    { class: "hero__notes" },
+    span({ class: "hero__note" }, "Local source import"),
+    span({ class: "hero__note" }, "VanJS + TypeScript"),
+    span({ class: "hero__note" }, "Built for Vite"),
+  ),
+);
+
+const singleValue = van.state<SelectOption<string> | null>(
+  option("transit", "Ford Transit"),
+);
+const singleInput = van.state("");
+const singleSelect = makeSelect({
+  options: localVehicleOptions,
+  value: singleValue,
+  inputValue: singleInput,
+  placeholder: "Choose a van",
+  clearable: true,
+});
+
+const multiValue = van.state<SelectOption<string>[]>([
+  option("sprinter", "Mercedes Sprinter"),
+  option("proace", "Toyota Proace"),
+  option("transit", "Ford Transit"),
+  option("ducato", "Fiat Ducato"),
+  option("crafter", "Volkswagen Crafter"),
+  option("e-sprinter", "eSprinter"),
+]);
+const multiInput = van.state("");
+const multiSelect = makeSelect({
+  multiple: true,
+  options: localVehicleOptions,
+  value: multiValue,
+  inputValue: multiInput,
+  placeholder: "Add fleet vehicles",
+  clearable: true,
+  maxVisibleSelections: 2,
+  formatValueLabel: (selected: SelectOption<string>) =>
+    selected.label.toUpperCase(),
+});
+
+const groupedValue = van.state<SelectOption<string> | null>(null);
+const groupedInput = van.state("");
+const groupedSelect = makeSelect({
+  options: fleetGroups,
+  value: groupedValue,
+  inputValue: groupedInput,
+  placeholder: "Browse grouped inventory",
+});
+
+const disabledValue = van.state<SelectOption<string> | null>(
+  option("ducato", "Fiat Ducato"),
+);
+const disabledInput = van.state("");
+const disabledSelect = makeSelect({
+  options: localVehicleOptions,
+  value: disabledValue,
+  inputValue: disabledInput,
+  disabled: true,
+  placeholder: "Disabled select",
+});
+
+const clearableValue = van.state<SelectOption<string> | null>(
+  option("crafter", "Volkswagen Crafter"),
+);
+const clearableInput = van.state("");
+const clearableSelect = makeSelect({
+  options: localVehicleOptions,
+  value: clearableValue,
+  inputValue: clearableInput,
+  clearable: true,
+  placeholder: "Clearable select",
+});
+
+const asyncValue = van.state<SelectOption<string> | null>(null);
+const asyncInput = van.state("");
+const asyncSelect = makeSelect({
+  debounceMs: 180,
+  options: [],
+  value: asyncValue,
+  inputValue: asyncInput,
+  loadOptions: async (query: string) =>
+    remoteOptions.filter((item) =>
+      item.label.toLowerCase().includes(query.trim().toLowerCase()),
+    ),
+  loadingText: "Searching remote inventory...",
+  emptyText: "No remote matches",
+  errorText: (message: string) => `Search failed: ${message}`,
+  placeholder: "Search remote catalog",
+});
+
+const asyncMultiValue = van.state<SelectOption<string>[]>([
+  option("atlas", "Atlas"),
+  option("solstice", "Solstice"),
+]);
+const asyncMultiInput = van.state("");
+const asyncMultiSelect = makeSelect({
+  multiple: true,
+  debounceMs: 180,
+  options: [],
+  value: asyncMultiValue,
+  inputValue: asyncMultiInput,
+  loadOptions: async (query: string) =>
+    new Promise<SelectOption<string>[]>((resolve) => {
+      setTimeout(() => {
+        const normalizedQuery = query.trim().toLowerCase();
+        resolve(
+          remoteOptions.filter((item) =>
+            item.label.toLowerCase().includes(normalizedQuery),
+          ),
+        );
+      }, 700);
+    }),
+  loadingText: "Searching remote inventory...",
+  noOptionsText: "No remote matches",
+  placeholder: "Search and select remote items",
+  maxVisibleSelections: 2,
+  formatValueLabel: (item: SelectOption<string>) =>
+    span(
+      { class: "theme-aurora__value" },
+      span({ class: "theme-aurora__swatch" }, item.label[0]),
+      span({ class: "theme-aurora__text" }, item.label),
+    ),
+});
+
+const loadingValue = van.state<SelectOption<string> | null>(null);
+const loadingInput = van.state("a");
+const loadingSelect = makeSelect({
+  options: [],
+  value: loadingValue,
+  inputValue: loadingInput,
+  loadOptions: createAsyncLoadOptions("loading"),
+  loadingText: "Fetching catalog...",
+  emptyText: "No results while loading demo",
+  placeholder: "Focus to see loading",
+});
+createFocusOnMount(loadingSelect);
+
+const emptyValue = van.state<SelectOption<string> | null>(null);
+const emptyInput = van.state("zzz");
+const emptySelect = makeSelect({
+  options: [],
+  value: emptyValue,
+  inputValue: emptyInput,
+  loadOptions: createAsyncLoadOptions("empty"),
+  loadingText: "Verifying inventory...",
+  noOptionsText: "No matches returned",
+  placeholder: "Focus to see empty state",
+});
+createFocusOnMount(emptySelect);
+
+const errorValue = van.state<SelectOption<string> | null>(null);
+const errorInput = van.state("broken");
+const errorSelect = makeSelect({
+  options: [],
+  value: errorValue,
+  inputValue: errorInput,
+  loadOptions: createAsyncLoadOptions("error"),
+  loadingText: "Fetching error state...",
+  errorText: (message: string) => `Remote search failed: ${message}`,
+  placeholder: "Focus to see error state",
+});
+createFocusOnMount(errorSelect);
+
+const defaultThemeCard = createScenarioCard({
+  eyebrow: "Scenario 1",
+  title: "Local single select",
+  description:
+    "A baseline, default-theme single select with a controlled value and clear button. This is the simplest validation path and the main docs example.",
+  snippet: `const value = van.state<SelectOption<string> | null>(
+  { value: "transit", label: "Ford Transit" },
+);
+const inputValue = van.state("");
+
+Select({
+  options: localVehicleOptions,
+  value,
+  inputValue,
+  clearable: true,
+  placeholder: "Choose a van",
+});`,
+  live: attachScenario("Local single select", "Default theme", singleSelect),
+  output: [
+    { label: "selection", value: () => singleValue.val },
+    { label: "query", value: () => singleInput.val },
+  ],
+});
+
+const multiCard = createScenarioCard({
+  eyebrow: "Scenario 2",
+  title: "Local multi select",
+  description:
+    "Multiple mode shows chip rendering, removal, and a formatter for selected values.",
+  snippet: `const value = van.state<SelectOption<string>[]>([
+  { value: "sprinter", label: "Mercedes Sprinter" },
+  { value: "proace", label: "Toyota Proace" },
+]);
+const inputValue = van.state("");
+
+Select({
+  multiple: true,
+  options: localVehicleOptions,
+  value,
+  inputValue,
+  clearable: true,
+  maxVisibleSelections: 2,
+  formatValueLabel: (option) => option.label.toUpperCase(),
+});`,
+  live: attachScenario("Local multi select", "Multiple chips", multiSelect),
+  output: [
+    { label: "selection", value: () => multiValue.val },
+    { label: "query", value: () => multiInput.val },
+  ],
+});
+
+const groupedCard = createScenarioCard({
+  eyebrow: "Scenario 3",
+  title: "Grouped options",
+  description:
+    "Groups should flatten into a single menu while preserving visible section labels.",
+  snippet: `const value = van.state<SelectOption<string> | null>(null);
+const inputValue = van.state("");
+
+Select({
+  options: fleetGroups,
+  value,
+  inputValue,
+  placeholder: "Browse grouped inventory",
+});`,
+  live: attachScenario("Grouped options", "Sectioned menu", groupedSelect),
+  output: [
+    { label: "selection", value: () => groupedValue.val },
+    { label: "query", value: () => groupedInput.val },
+  ],
+});
+
+const disabledCard = createScenarioCard({
+  eyebrow: "Scenario 4",
+  title: "Disabled variant",
+  description:
+    "Disabled state should block focus, selection, and the clear control while preserving the value for display.",
+  snippet: `const value = van.state<SelectOption<string> | null>(
+  { value: "ducato", label: "Fiat Ducato" },
+);
+const inputValue = van.state("");
+
+Select({
+  options: localVehicleOptions,
+  value,
+  inputValue,
+  disabled: true,
+  placeholder: "Disabled select",
+});`,
+  live: attachScenario("Disabled variant", "Locked control", disabledSelect),
+  output: [
+    { label: "selection", value: () => disabledValue.val },
+    { label: "query", value: () => disabledInput.val },
+  ],
+});
+
+const clearableCard = createScenarioCard({
+  eyebrow: "Scenario 5",
+  title: "Clearable variant",
+  description:
+    "The clear action is a separate state change and should remove the current value without disturbing the search input.",
+  snippet: `const value = van.state<SelectOption<string> | null>(
+  { value: "crafter", label: "Volkswagen Crafter" },
+);
+const inputValue = van.state("");
+
+Select({
+  options: localVehicleOptions,
+  value,
+  inputValue,
+  clearable: true,
+  placeholder: "Clearable select",
+});`,
+  live: attachScenario("Clearable variant", "Clear control", clearableSelect),
+  output: [
+    { label: "selection", value: () => clearableValue.val },
+    { label: "query", value: () => clearableInput.val },
+  ],
+});
+
+const asyncCard = createScenarioCard({
+  eyebrow: "Scenario 6",
+  title: "Async search",
+  description:
+    "A remote search harness validates debouncing and async option loading with a live query state alongside the component.",
+  snippet: `const value = van.state<SelectOption<string> | null>(null);
+const inputValue = van.state("");
+
+Select({
+  debounceMs: 180,
+  options: [],
+  value,
+  inputValue,
+  loadOptions: async (query) => fetchRemoteOptions(query),
+  loadingText: "Searching remote inventory...",
+  emptyText: "No remote matches",
+  errorText: (message) => \`Search failed: \${message}\`,
+});`,
+  live: attachScenario("Async search", "Remote dataset", asyncSelect),
+  output: [
+    { label: "selection", value: () => asyncValue.val },
+    { label: "query", value: () => asyncInput.val },
+  ],
+});
+
+const asyncMultiCard = createScenarioCard({
+  eyebrow: "Scenario 7",
+  title: "Async multi select",
+  description:
+    "Remote search in multi-select mode should keep the search fluid while selected items stay visible as chips, including the summary chip when the selection grows.",
+  snippet: `const value = van.state<SelectOption<string>[]>([
+  { value: "atlas", label: "Atlas" },
+  { value: "solstice", label: "Solstice" },
+]);
+const inputValue = van.state("");
+
+Select({
+  multiple: true,
+  options: [],
+  value,
+  inputValue,
+  debounceMs: 180,
+  loadOptions: async (query) => fetchRemoteOptions(query),
+  loadingText: "Searching remote inventory...",
+  noOptionsText: "No remote matches",
+  maxVisibleSelections: 2,
+});`,
+  live: attachScenario("Async multi select", "Remote chips", asyncMultiSelect),
+  output: [
+    { label: "selection", value: () => asyncMultiValue.val },
+    { label: "query", value: () => asyncMultiInput.val },
+  ],
+});
+
+const loadingCard = createScenarioCard({
+  eyebrow: "Scenario 8",
+  title: "Loading state",
+  description:
+    "A delayed request keeps the loading message visible long enough to validate the in-flight state.",
+  snippet: `const value = van.state<SelectOption<string> | null>(null);
+const inputValue = van.state("a");
+
+Select({
+  options: [],
+  value,
+  inputValue,
+  loadOptions: async (query) => {
+    await wait(900);
+    return fetchRemoteOptions(query);
+  },
+  loadingText: "Fetching catalog...",
+});`,
+  live: attachScenario("Loading state", "Async spinner text", loadingSelect),
+  output: [
+    { label: "selection", value: () => loadingValue.val },
+    { label: "query", value: () => loadingInput.val },
+  ],
+});
+
+const emptyCard = createScenarioCard({
+  eyebrow: "Scenario 9",
+  title: "Empty state",
+  description:
+    "Returning an empty result set should render the configured localized copy and leave the value untouched.",
+  snippet: `const value = van.state<SelectOption<string> | null>(null);
+const inputValue = van.state("zzz");
+
+Select({
+  options: [],
+  value,
+  inputValue,
+  loadOptions: async () => [],
+  loadingText: "Verifying inventory...",
+  noOptionsText: "No matches returned",
+});`,
+  live: attachScenario("Empty state", "Zero results", emptySelect),
+  output: [
+    { label: "selection", value: () => emptyValue.val },
+    { label: "query", value: () => emptyInput.val },
+  ],
+});
+
+const errorCard = createScenarioCard({
+  eyebrow: "Scenario 10",
+  title: "Error state",
+  description:
+    "Rejected requests should surface an error message from the provided formatter.",
+  snippet: `const value = van.state<SelectOption<string> | null>(null);
+const inputValue = van.state("broken");
+
+Select({
+  options: [],
+  value,
+  inputValue,
+  loadOptions: async () => {
+    throw new Error("Remote search failed");
+  },
+  errorText: (message) => \`Remote search failed: \${message}\`,
+});`,
+  live: attachScenario("Error state", "Failing request", errorSelect),
+  output: [
+    { label: "selection", value: () => errorValue.val },
+    { label: "query", value: () => errorInput.val },
+  ],
+});
+
+const themeValue = van.state<SelectOption<string> | null>(
+  option("aurora", "Aurora"),
+);
+const themeInput = van.state("");
+const themeSelect = makeSelect({
+  options: remoteOptions,
+  value: themeValue,
+  inputValue: themeInput,
+  clearable: true,
+  placeholder: "Custom themed select",
+  themeClass: "theme-aurora",
+  formatOptionLabel: (item: SelectOption<string>) =>
+    span(
+      { class: "theme-aurora__option" },
+      span({ class: "theme-aurora__swatch" }, item.label[0]),
+      span({ class: "theme-aurora__text" }, item.label),
+    ),
+  formatValueLabel: (item: SelectOption<string>) =>
+    span(
+      { class: "theme-aurora__value" },
+      span({ class: "theme-aurora__swatch" }, item.label[0]),
+      span({ class: "theme-aurora__text" }, item.label),
+    ),
+});
+
+const themeCard = createScenarioCard({
+  eyebrow: "Scenario 11",
+  title: "Custom theme",
+  description:
+    "This panel uses obvious CSS variable overrides and a theme class to prove the component can be restyled without changing markup.",
+  snippet: `Select({
+  options: remoteOptions,
+  value,
+  inputValue,
+  clearable: true,
+  themeClass: "theme-aurora",
+  formatOptionLabel: (item) => (
+    <span>
+      <span>{item.label[0]}</span>
+      <span>{item.label}</span>
+    </span>
+  ),
+});`,
+  live: attachScenario("Custom theme", "Variable override demo", themeSelect),
+  output: [
+    { label: "selection", value: () => themeValue.val },
+    { label: "query", value: () => themeInput.val },
+  ],
+});
+
+const grid = div(
+  { class: "scenario-grid" },
+  defaultThemeCard,
+  multiCard,
+  groupedCard,
+  disabledCard,
+  clearableCard,
+  asyncCard,
+  asyncMultiCard,
+  loadingCard,
+  emptyCard,
+  errorCard,
+  themeCard,
+);
+
+van.add(app, hero, grid);
+
+const mountPoint = document.getElementById("app");
+if (mountPoint) {
+  mountPoint.replaceChildren(app);
+}
