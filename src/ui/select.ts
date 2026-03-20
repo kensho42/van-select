@@ -261,6 +261,10 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   };
 
   const root = div();
+  const portal = div({
+    class: "van-select__portal",
+    hidden: true,
+  });
 
   const valueContainer = div({ class: "van-select__value" });
   const selectedValueContainer = div();
@@ -268,6 +272,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   const menu = div({
     class: "van-select__menu",
     id: menuId,
+    hidden: true,
   });
   const control = div(
     {
@@ -516,6 +521,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         const index = visibleOptions.val.findIndex((option) =>
           Object.is(option.option.value, item.option.value),
         );
+        let pointerDownSelected = false;
         listbox.append(
           div(
             {
@@ -528,7 +534,20 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
               "data-selected": String(
                 isSelected(selectionState.val, item.option),
               ),
-              onclick: () => selectOption(item.option),
+              onclick: () => {
+                if (pointerDownSelected) {
+                  pointerDownSelected = false;
+                  return;
+                }
+
+                selectOption(item.option);
+              },
+              onpointerdown: (event: PointerEvent) => {
+                pointerDownSelected = true;
+                event.preventDefault();
+                event.stopPropagation();
+                selectOption(item.option);
+              },
               role: "option",
             },
             formatOptionNode(item.option, props.formatOptionLabel),
@@ -540,7 +559,33 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     menu.replaceChildren(listbox);
   };
 
-  van.add(root, control, menu);
+  van.add(portal, menu);
+  document.body.append(portal);
+  van.add(root, control);
+
+  const positionMenu = () => {
+    if (!isOpen.val || !portal.isConnected || !root.isConnected) {
+      return;
+    }
+
+    const controlRect = control.getBoundingClientRect();
+    portal.style.left = "0px";
+    portal.style.top = "0px";
+    portal.style.width = "100vw";
+    portal.style.height = "100vh";
+
+    menu.style.left = `${controlRect.left}px`;
+    menu.style.top = `${controlRect.bottom + 10}px`;
+    menu.style.width = `${controlRect.width}px`;
+  };
+
+  const updatePortalVisibility = () => {
+    portal.hidden = !isOpen.val;
+    menu.hidden = !isOpen.val;
+    if (isOpen.val) {
+      positionMenu();
+    }
+  };
 
   const syncDom = () => {
     applyRootClassName();
@@ -552,19 +597,32 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       placeholder,
     );
     inputElement.setAttribute("aria-expanded", String(isOpen.val));
-    menu.hidden = !isOpen.val;
     renderValue();
     renderIndicators();
     renderMenu();
+    updatePortalVisibility();
   };
 
+  van.derive(() => {
+    selectionState.val;
+    inputState.val;
+    visibleOptions.val;
+    asyncState.val;
+    asyncError.val;
+    isOpen.val;
+    syncDom();
+  });
+
   const outsideClickHandler = (event: MouseEvent) => {
-    if (!root.contains(event.target as Node)) {
+    const target = event.target as Node;
+    if (!root.contains(target) && !menu.contains(target)) {
       closeMenu();
     }
   };
 
   document.addEventListener("mousedown", outsideClickHandler);
+  document.addEventListener("scroll", positionMenu, true);
+  window.addEventListener("resize", positionMenu);
 
   if (!props.loadOptions) {
     applyLocalSearch();

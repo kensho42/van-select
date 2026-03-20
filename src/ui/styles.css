@@ -24,6 +24,13 @@
   position: relative;
 }
 
+.van-select__portal {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99999;
+}
+
 .van-select__control {
   align-items: center;
   background: var(--van-select-background);
@@ -122,15 +129,16 @@
   border: 1px solid rgba(17, 24, 39, 0.08);
   border-radius: calc(var(--van-select-radius) + 2px);
   box-shadow: var(--van-select-menu-shadow);
-  left: 0;
-  margin-top: 10px;
   max-height: 280px;
   overflow: auto;
   padding: 10px;
   position: absolute;
+  left: 0;
   right: 0;
-  top: 100%;
+  top: calc(100% + 10px);
   z-index: 20;
+  width: 100%;
+  pointer-events: auto;
 }
 
 .van-select__group-label {

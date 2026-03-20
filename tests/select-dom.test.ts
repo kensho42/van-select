@@ -5,7 +5,7 @@ import {
   queryByRole,
 } from "@testing-library/dom";
 import van from "vanjs-core";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { Select } from "../src";
 import type { SelectOption, SelectOptionInput } from "../src/types";
@@ -17,6 +17,10 @@ const localOptions: SelectOptionInput<string>[] = [
 ];
 
 describe("Select DOM behavior", () => {
+  beforeEach(() => {
+    document.body.replaceChildren();
+  });
+
   it("opens, filters, and selects an option in single-select mode", () => {
     const value = van.state<SelectOption<string> | null>(null);
     const inputValue = van.state("");
@@ -34,7 +38,7 @@ describe("Select DOM behavior", () => {
     fireEvent.click(combobox);
     fireEvent.input(combobox, { target: { value: "Ford" } });
 
-    const option = getByRole(node, "option", { name: "Ford Transit" });
+    const option = getByRole(document.body, "option", { name: "Ford Transit" });
     fireEvent.click(option);
 
     expect(value.val).toEqual({
@@ -42,7 +46,7 @@ describe("Select DOM behavior", () => {
       label: "Ford Transit",
     });
     expect(inputValue.val).toBe("");
-    expect(queryByRole(node, "listbox")).toBeNull();
+    expect(queryByRole(document.body, "listbox")).toBeNull();
   });
 
   it("clears the value while the menu is closed", () => {
@@ -64,7 +68,7 @@ describe("Select DOM behavior", () => {
     fireEvent.click(getByRole(node, "button", { name: "Clear selection" }));
 
     expect(value.val).toBeNull();
-    expect(queryByRole(node, "listbox")).toBeNull();
+    expect(queryByRole(document.body, "listbox")).toBeNull();
   });
 
   it("selects the first visible option when pressing enter after typing", () => {
@@ -104,7 +108,9 @@ describe("Select DOM behavior", () => {
 
     fireEvent.click(getByRole(node, "combobox"));
 
-    const options = node.querySelectorAll<HTMLElement>(".van-select__option");
+    const options = document.body.querySelectorAll<HTMLElement>(
+      ".van-select__option",
+    );
     expect(options.length).toBeGreaterThan(0);
     for (const option of options) {
       expect(option.dataset.highlighted).toBe("false");
@@ -191,21 +197,23 @@ describe("Select DOM behavior", () => {
     fireEvent.click(combobox);
     fireEvent.input(combobox, { target: { value: "sprinter" } });
 
-    expect(getByRole(node, "status").textContent).toContain("Fetching vans...");
+    expect(getByRole(document.body, "status").textContent).toContain(
+      "Fetching vans...",
+    );
 
     expect(
-      await findByRole(node, "option", { name: "Remote sprinter" }),
+      await findByRole(document.body, "option", { name: "Remote sprinter" }),
     ).toBeTruthy();
 
     mode = "error";
     fireEvent.input(combobox, { target: { value: "broken" } });
-    expect((await findByRole(node, "alert")).textContent).toContain(
+    expect((await findByRole(document.body, "alert")).textContent).toContain(
       "Remote failure: Failed for broken",
     );
 
     mode = "empty";
     fireEvent.input(combobox, { target: { value: "zzz" } });
-    expect((await findByRole(node, "note")).textContent).toContain(
+    expect((await findByRole(document.body, "note")).textContent).toContain(
       "No vans found",
     );
   });
@@ -225,7 +233,9 @@ describe("Select DOM behavior", () => {
 
     fireEvent.click(getByRole(node, "combobox"));
 
-    expect(getByRole(node, "note").textContent).toContain("Nada encontrado");
+    expect(getByRole(document.body, "note").textContent).toContain(
+      "Nada encontrado",
+    );
   });
 
   it("collapses extra multi-select values into a summary chip", () => {
