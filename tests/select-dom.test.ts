@@ -164,6 +164,56 @@ describe("Select DOM behavior", () => {
     });
   });
 
+  it("clears a single-select value on escape", () => {
+    const value = van.state<SelectOption<string> | null>({
+      value: "transit",
+      label: "Ford Transit",
+    });
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    fireEvent.click(combobox);
+    fireEvent.keyDown(combobox, { key: "Escape" });
+
+    expect(value.val).toBeNull();
+    expect(queryByRole(document.body, "listbox")).toBeNull();
+  });
+
+  it("closes the menu without clearing multi-select values on escape", () => {
+    const value = van.state([
+      { value: "sprinter", label: "Mercedes Sprinter" },
+      { value: "transit", label: "Ford Transit" },
+    ]);
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+      multiple: true,
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    fireEvent.click(combobox);
+    fireEvent.keyDown(combobox, { key: "Escape" });
+
+    expect(value.val).toEqual([
+      { value: "sprinter", label: "Mercedes Sprinter" },
+      { value: "transit", label: "Ford Transit" },
+    ]);
+    expect(queryByRole(document.body, "listbox")).toBeNull();
+  });
+
   it("does not highlight the first option just by opening the menu", () => {
     const value = van.state<SelectOption<string> | null>(null);
     const inputValue = van.state("");

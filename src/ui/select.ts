@@ -220,6 +220,11 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     props.onSearch?.("");
   };
 
+  const clearSelection = () => {
+    selectionState.val = (multiple ? [] : null) as typeof selectionState.val;
+    clearInputAfterSelection();
+  };
+
   const selectOption = (option: SelectOption<TValue>) => {
     if (option.disabled) {
       return;
@@ -361,6 +366,9 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         }
         case "Escape":
           event.preventDefault();
+          if (!multiple && selectionState.val) {
+            clearSelection();
+          }
           closeMenu();
           break;
         case "Backspace":
@@ -457,10 +465,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
             class: "van-select__clear",
             onclick: (event: MouseEvent) => {
               event.stopPropagation();
-              selectionState.val = (
-                multiple ? [] : null
-              ) as typeof selectionState.val;
-              clearInputAfterSelection();
+              clearSelection();
               syncOptions();
               syncDom();
             },
