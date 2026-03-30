@@ -5,7 +5,7 @@ import {
   queryByRole,
 } from "@testing-library/dom";
 import van from "vanjs-core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Select } from "../src";
 import type { SelectOption, SelectOptionInput } from "../src/types";
@@ -76,6 +76,47 @@ describe("Select DOM behavior", () => {
       label: "Ford Transit",
     });
     expect(inputValue.val).toBe("");
+  });
+
+  it("keeps portal menu text readable when the page text is light", () => {
+    const value = van.state<SelectOption<string> | null>(null);
+    const inputValue = van.state("");
+    const originalBodyColor = document.body.style.color;
+    const originalGetComputedStyle = window.getComputedStyle;
+    document.body.style.color = "rgb(255, 255, 255)";
+    const getComputedStyleSpy = vi
+      .spyOn(window, "getComputedStyle")
+      .mockImplementation((element: Element) => {
+        const computedStyle = originalGetComputedStyle.call(window, element);
+        if ((element as HTMLElement).classList?.contains("van-select")) {
+          return {
+            ...computedStyle,
+            getPropertyValue: (property: string) =>
+              property === "--van-select-text" ? "#111827" : "",
+          } as CSSStyleDeclaration;
+        }
+
+        return computedStyle;
+      });
+
+    try {
+      const node = Select({
+        options: localOptions,
+        value,
+        inputValue,
+      });
+
+      document.body.append(node);
+
+      fireEvent.click(getByRole(node, "combobox"));
+
+      const menu =
+        document.body.querySelector<HTMLElement>(".van-select__menu");
+      expect(menu?.style.color).toBe("rgb(17, 24, 39)");
+    } finally {
+      getComputedStyleSpy.mockRestore();
+      document.body.style.color = originalBodyColor;
+    }
   });
 
   it("clears the value while the menu is closed", () => {

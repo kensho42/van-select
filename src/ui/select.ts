@@ -561,12 +561,17 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     const controlRect = control.getBoundingClientRect();
     const viewportOffsetLeft = window.visualViewport?.offsetLeft ?? 0;
     const viewportOffsetTop = window.visualViewport?.offsetTop ?? 0;
+    const rootStyles = window.getComputedStyle(root);
+    const textColor = rootStyles.getPropertyValue("--van-select-text").trim();
 
     portal.style.left = "0px";
     portal.style.top = "0px";
     portal.style.width = "100vw";
     portal.style.height = "100vh";
 
+    if (textColor) {
+      menu.style.color = textColor;
+    }
     menu.style.left = `${controlRect.left + viewportOffsetLeft}px`;
     menu.style.top = `${controlRect.bottom + viewportOffsetTop + 10}px`;
     menu.style.width = `${controlRect.width}px`;

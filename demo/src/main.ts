@@ -5,7 +5,31 @@ import van from "vanjs-core";
 
 import "./styles.css";
 
-const { article, div, h1, h2, h3, p, pre, section, span } = van.tags;
+const {
+  a,
+  article,
+  button,
+  div,
+  h1,
+  h2,
+  h3,
+  header,
+  nav,
+  p,
+  pre,
+  section,
+  span,
+} = van.tags;
+
+type ThemePreference = "system" | "light" | "dark";
+
+type DemoSection = {
+  description: string;
+  eyebrow: string;
+  id: string;
+  items: Node[];
+  title: string;
+};
 
 type ScenarioOutput = {
   label: string;
@@ -47,6 +71,52 @@ const option = <TValue>(
 
 const formatJson = (value: unknown) => JSON.stringify(value, null, 2);
 
+const themeStorageKey = "van-select-demo-theme";
+const themeLabels: Record<ThemePreference, string> = {
+  dark: "Dark",
+  light: "Light",
+  system: "System",
+};
+
+const loadThemePreference = (): ThemePreference => {
+  try {
+    const stored = localStorage.getItem(themeStorageKey);
+    if (stored === "light" || stored === "dark" || stored === "system") {
+      return stored;
+    }
+  } catch {
+    // Ignore storage access failures and fall back to system theme.
+  }
+
+  return "system";
+};
+
+const themePreference = van.state<ThemePreference>(loadThemePreference());
+
+const syncThemePreference = () => {
+  const theme = themePreference.val;
+
+  try {
+    localStorage.setItem(themeStorageKey, theme);
+  } catch {
+    // Ignore storage write failures.
+  }
+
+  if (theme === "system") {
+    document.documentElement.removeAttribute("data-theme");
+    return;
+  }
+
+  document.documentElement.dataset.theme = theme;
+};
+
+syncThemePreference();
+
+van.derive(() => {
+  themePreference.val;
+  syncThemePreference();
+});
+
 const attachScenario = (
   _title: string,
   _description: string,
@@ -68,6 +138,24 @@ const createOutput = (items: ScenarioOutput[]) =>
         pre({ class: "scenario__output-value" }, () =>
           formatJson(item.value()),
         ),
+      ),
+    ),
+  );
+
+const createThemeSwitcher = () =>
+  div(
+    { class: "theme-switch", role: "group", "aria-label": "Theme mode" },
+    (["system", "light", "dark"] as const).map((mode) =>
+      button(
+        {
+          class: "theme-switch__button",
+          "aria-pressed": () => String(themePreference.val === mode),
+          onclick: () => {
+            themePreference.val = mode;
+          },
+          type: "button",
+        },
+        themeLabels[mode],
       ),
     ),
   );
@@ -108,6 +196,24 @@ const createScenarioCard = ({
         ),
       ),
     ),
+  );
+
+const createSection = ({
+  description,
+  eyebrow,
+  id,
+  items,
+  title,
+}: DemoSection) =>
+  section(
+    { class: "demo-section", id },
+    div(
+      { class: "demo-section__header" },
+      span({ class: "demo-section__eyebrow" }, eyebrow),
+      h2({ class: "demo-section__title" }, title),
+      p({ class: "demo-section__description" }, description),
+    ),
+    div({ class: "demo-section__grid" }, items),
   );
 
 const makeSelect = <TValue>(
@@ -185,21 +291,65 @@ const createAsyncLoadOptions = (mode: "loading" | "empty" | "error") => {
   };
 };
 
-const app = div({ class: "demo-shell" });
+const topbar = header(
+  { class: "demo-topbar" },
+  div(
+    { class: "demo-brand" },
+    span({ class: "demo-brand__eyebrow" }, "VanSelect"),
+    span({ class: "demo-brand__title" }, "Demo workspace"),
+  ),
+  createThemeSwitcher(),
+);
 
 const hero = section(
   { class: "hero" },
-  span({ class: "hero__eyebrow" }, "VanSelect demo workspace"),
-  h1({ class: "hero__title" }, "Scenario-driven validation harness"),
-  p(
-    { class: "hero__lede" },
-    "Each panel pairs a live Select, a compact usage snippet, and a visible state readout so the demo works as both documentation and a manual regression surface.",
+  div(
+    { class: "hero__copy" },
+    span({ class: "hero__eyebrow" }, "Component showcase"),
+    h1(
+      { class: "hero__title" },
+      "A select system that stays readable in every state.",
+    ),
+    p(
+      { class: "hero__lede" },
+      "This workspace shows the component under real conditions: single and multi selection, async search, grouped options, disabled and clearable states, and a custom theme override.",
+    ),
+    div(
+      { class: "hero__notes" },
+      span({ class: "hero__note" }, "System theme by default"),
+      span({ class: "hero__note" }, "Light and dark supported"),
+      span({ class: "hero__note" }, "Live component states"),
+    ),
   ),
   div(
-    { class: "hero__notes" },
-    span({ class: "hero__note" }, "Local source import"),
-    span({ class: "hero__note" }, "VanJS + TypeScript"),
-    span({ class: "hero__note" }, "Built for Vite"),
+    { class: "hero__surface" },
+    div(
+      { class: "hero__surface-header" },
+      span({ class: "hero__surface-label" }, "Theme control"),
+      span({ class: "hero__surface-caption" }, "Switch the demo shell"),
+    ),
+    div(
+      { class: "hero__surface-grid" },
+      div(
+        { class: "hero__surface-block" },
+        span({ class: "hero__surface-kicker" }, "Default mode"),
+        span({ class: "hero__surface-value" }, "System"),
+      ),
+      div(
+        { class: "hero__surface-block" },
+        span({ class: "hero__surface-kicker" }, "Palette"),
+        span({ class: "hero__surface-value" }, "Light / Dark"),
+      ),
+      div(
+        { class: "hero__surface-block" },
+        span({ class: "hero__surface-kicker" }, "Motion"),
+        span({ class: "hero__surface-value" }, "Soft reveal"),
+      ),
+    ),
+    div(
+      { class: "hero__surface-track" },
+      div({ class: "hero__surface-track-fill" }),
+    ),
   ),
 );
 
@@ -655,22 +805,59 @@ const themeCard = createScenarioCard({
   ],
 });
 
-const grid = div(
-  { class: "scenario-grid" },
-  defaultThemeCard,
-  multiCard,
-  groupedCard,
-  disabledCard,
-  clearableCard,
-  asyncCard,
-  asyncMultiCard,
-  loadingCard,
-  emptyCard,
-  errorCard,
-  themeCard,
+const sections: DemoSection[] = [
+  {
+    description:
+      "Single, multi, and grouped options. These are the baseline interaction shapes.",
+    eyebrow: "Core",
+    id: "core-behavior",
+    items: [defaultThemeCard, multiCard, groupedCard],
+    title: "Selection models",
+  },
+  {
+    description:
+      "Disabled, clearable, and custom theme states that prove the component stays controllable under different surface treatments.",
+    eyebrow: "State",
+    id: "control-states",
+    items: [disabledCard, clearableCard, themeCard],
+    title: "Control states",
+  },
+  {
+    description:
+      "Async search, loading, empty, and error cases, including the multi-select remote flow.",
+    eyebrow: "Async",
+    id: "async-states",
+    items: [asyncCard, asyncMultiCard, loadingCard, emptyCard, errorCard],
+    title: "Remote states",
+  },
+];
+
+const demoNav = nav(
+  { class: "demo-nav", "aria-label": "Demo sections" },
+  sections.map((item) =>
+    a({ class: "demo-nav__link", href: `#${item.id}` }, item.title),
+  ),
 );
 
-van.add(app, hero, grid);
+const workspace = div(
+  { class: "demo-workspace" },
+  demoNav,
+  div(
+    { class: "demo-sections" },
+    sections.map((item) => createSection(item)),
+  ),
+);
+
+const footer = section(
+  { class: "demo-footer" },
+  span({ class: "demo-footer__eyebrow" }, "Docs"),
+  p(
+    { class: "demo-footer__copy" },
+    "Use the theme switcher to confirm the tokens in light and dark mode. The scenarios above remain wired to real state, so every interaction is a live regression surface.",
+  ),
+);
+
+const app = div({ class: "demo-shell" }, topbar, hero, workspace, footer);
 
 const mountPoint = document.getElementById("app");
 if (mountPoint) {

@@ -129,6 +129,7 @@
   border: 1px solid rgba(17, 24, 39, 0.08);
   border-radius: calc(var(--van-select-radius) + 2px);
   box-shadow: var(--van-select-menu-shadow);
+  color: var(--van-select-text);
   max-height: 280px;
   overflow: auto;
   padding: 10px;
