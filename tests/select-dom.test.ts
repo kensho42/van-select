@@ -140,6 +140,89 @@ describe("Select DOM behavior", () => {
     expect(document.activeElement).toBe(combobox);
   });
 
+  it("accounts for visual viewport offset and still follows scroll", () => {
+    const value = van.state<SelectOption<string> | null>(null);
+    const inputValue = van.state("");
+
+    let viewportOffsetTop = 0;
+    const viewport = new EventTarget();
+    Object.defineProperty(viewport, "offsetLeft", {
+      configurable: true,
+      get: () => 0,
+    });
+    Object.defineProperty(viewport, "offsetTop", {
+      configurable: true,
+      get: () => viewportOffsetTop,
+    });
+
+    const originalVisualViewport = window.visualViewport;
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: viewport,
+    });
+
+    const rects = [
+      {
+        bottom: 160,
+        left: 24,
+        width: 280,
+      },
+      {
+        bottom: 232,
+        left: 24,
+        width: 280,
+      },
+    ];
+    let rectIndex = 0;
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+    });
+
+    document.body.append(node);
+
+    const control = node.querySelector<HTMLElement>(".van-select__control");
+    expect(control).toBeTruthy();
+    if (!control) {
+      return;
+    }
+
+    control.getBoundingClientRect = () =>
+      ({
+        bottom: rects[rectIndex]?.bottom ?? rects[rects.length - 1].bottom,
+        left: rects[rectIndex]?.left ?? rects[rects.length - 1].left,
+        width: rects[rectIndex]?.width ?? rects[rects.length - 1].width,
+      }) as DOMRect;
+
+    const combobox = getByRole(node, "combobox") as HTMLInputElement;
+    combobox.focus();
+    fireEvent.click(combobox);
+    expect(document.activeElement).toBe(combobox);
+
+    try {
+      const menu =
+        document.body.querySelector<HTMLElement>(".van-select__menu");
+      expect(menu?.style.top).toBe("170px");
+
+      viewportOffsetTop = 120;
+      viewport.dispatchEvent(new Event("resize"));
+
+      expect(menu?.style.top).toBe("290px");
+
+      rectIndex = 1;
+      document.dispatchEvent(new Event("scroll"));
+
+      expect(menu?.style.top).toBe("362px");
+    } finally {
+      Object.defineProperty(window, "visualViewport", {
+        configurable: true,
+        value: originalVisualViewport,
+      });
+    }
+  });
+
   it("removes the last chip with backspace in multi-select mode", () => {
     const value = van.state([
       { value: "sprinter", label: "Mercedes Sprinter" },

@@ -569,13 +569,16 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     }
 
     const controlRect = control.getBoundingClientRect();
+    const viewportOffsetLeft = window.visualViewport?.offsetLeft ?? 0;
+    const viewportOffsetTop = window.visualViewport?.offsetTop ?? 0;
+
     portal.style.left = "0px";
     portal.style.top = "0px";
     portal.style.width = "100vw";
     portal.style.height = "100vh";
 
-    menu.style.left = `${controlRect.left}px`;
-    menu.style.top = `${controlRect.bottom + 10}px`;
+    menu.style.left = `${controlRect.left + viewportOffsetLeft}px`;
+    menu.style.top = `${controlRect.bottom + viewportOffsetTop + 10}px`;
     menu.style.width = `${controlRect.width}px`;
   };
 
@@ -623,6 +626,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   document.addEventListener("mousedown", outsideClickHandler);
   document.addEventListener("scroll", positionMenu, true);
   window.addEventListener("resize", positionMenu);
+  window.visualViewport?.addEventListener("resize", positionMenu);
+  window.visualViewport?.addEventListener("scroll", positionMenu);
 
   if (!props.loadOptions) {
     applyLocalSearch();
