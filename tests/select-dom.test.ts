@@ -78,6 +78,35 @@ describe("Select DOM behavior", () => {
     expect(inputValue.val).toBe("");
   });
 
+  it("opens when tapping the selected value area", () => {
+    const value = van.state<SelectOption<string> | null>({
+      value: "transit",
+      label: "Ford Transit",
+    });
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+    });
+
+    document.body.append(node);
+
+    const selectedValue = node.querySelector<HTMLElement>(
+      ".van-select__single-value",
+    );
+    expect(selectedValue).toBeTruthy();
+    if (!selectedValue) {
+      return;
+    }
+
+    fireEvent.pointerDown(selectedValue);
+
+    expect(getByRole(document.body, "listbox")).toBeTruthy();
+    expect(document.activeElement).toBe(getByRole(node, "combobox"));
+  });
+
   it("keeps portal menu text readable when the page text is light", () => {
     const value = van.state<SelectOption<string> | null>(null);
     const inputValue = van.state("");

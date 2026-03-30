@@ -295,6 +295,19 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         openMenu();
         inputElement.focus();
       },
+      onpointerdown: (event: PointerEvent) => {
+        if (
+          props.disabled ||
+          (event.target instanceof HTMLElement &&
+            Boolean(event.target.closest("button")))
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        openMenu();
+        inputElement.focus();
+      },
     },
     valueContainer,
     indicators,
