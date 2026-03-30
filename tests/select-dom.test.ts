@@ -78,7 +78,7 @@ describe("Select DOM behavior", () => {
     expect(inputValue.val).toBe("");
   });
 
-  it("opens when tapping the selected value area", () => {
+  it("opens the selected value area on click, not pointer down", () => {
     const value = van.state<SelectOption<string> | null>({
       value: "transit",
       label: "Ford Transit",
@@ -102,6 +102,10 @@ describe("Select DOM behavior", () => {
     }
 
     fireEvent.pointerDown(selectedValue);
+
+    expect(queryByRole(document.body, "listbox")).toBeNull();
+
+    fireEvent.click(selectedValue);
 
     expect(getByRole(document.body, "listbox")).toBeTruthy();
     expect(document.activeElement).toBe(getByRole(node, "combobox"));

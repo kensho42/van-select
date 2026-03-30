@@ -292,10 +292,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         }
 
         event.preventDefault();
-        openMenu();
-        inputElement.focus();
       },
-      onpointerdown: (event: PointerEvent) => {
+      onclick: (event: MouseEvent) => {
         if (
           props.disabled ||
           (event.target instanceof HTMLElement &&
@@ -304,7 +302,6 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
           return;
         }
 
-        event.preventDefault();
         openMenu();
         inputElement.focus();
       },
