@@ -35,6 +35,7 @@ type SelectCommonProps<TValue> = {
   disabled?: boolean;
   emptyText?: string;
   errorText?: string | ((message: string) => string);
+  autocomplete?: string;
   formatOptionLabel?: SelectFormatLabel<TValue>;
   formatValueLabel?: SelectFormatLabel<TValue>;
   inputValue?: State<string>;

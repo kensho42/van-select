@@ -122,6 +122,7 @@ Select({
 - `multiple?`
 - `clearable?`
 - `disabled?`
+- `autocomplete?`
 - `placeholder?`
 - `themeClass?`
 - `debounceMs?`

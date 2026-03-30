@@ -314,6 +314,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     "aria-autocomplete": "list",
     "aria-controls": listboxId,
     class: "van-select__input",
+    autocomplete: props.autocomplete ?? "off",
     disabled: props.disabled ?? false,
     id: makeId("van-select-input"),
     onblur: () => {

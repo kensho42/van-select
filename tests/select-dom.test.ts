@@ -78,6 +78,36 @@ describe("Select DOM behavior", () => {
     expect(inputValue.val).toBe("");
   });
 
+  it("disables browser autocomplete by default and allows overrides", () => {
+    const value = van.state<SelectOption<string> | null>(null);
+    const inputValue = van.state("");
+
+    const defaultNode = Select({
+      options: localOptions,
+      value,
+      inputValue,
+    });
+
+    document.body.append(defaultNode);
+
+    expect(
+      getByRole(defaultNode, "combobox").getAttribute("autocomplete"),
+    ).toBe("off");
+
+    const overriddenNode = Select({
+      options: localOptions,
+      value,
+      inputValue,
+      autocomplete: "new-password",
+    });
+
+    document.body.append(overriddenNode);
+
+    expect(
+      getByRole(overriddenNode, "combobox").getAttribute("autocomplete"),
+    ).toBe("new-password");
+  });
+
   it("opens the selected value area on click, not pointer down", () => {
     const value = van.state<SelectOption<string> | null>({
       value: "transit",
