@@ -49,6 +49,35 @@ describe("Select DOM behavior", () => {
     expect(queryByRole(document.body, "listbox")).toBeNull();
   });
 
+  it("selects an option on click, not pointer down", () => {
+    const value = van.state<SelectOption<string> | null>(null);
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    fireEvent.click(combobox);
+
+    const option = getByRole(document.body, "option", { name: "Ford Transit" });
+    fireEvent.pointerDown(option);
+
+    expect(value.val).toBeNull();
+
+    fireEvent.click(option);
+
+    expect(value.val).toEqual({
+      value: "transit",
+      label: "Ford Transit",
+    });
+    expect(inputValue.val).toBe("");
+  });
+
   it("clears the value while the menu is closed", () => {
     const value = van.state<SelectOption<string> | null>({
       value: "transit",

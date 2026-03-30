@@ -521,7 +521,6 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         const index = visibleOptions.val.findIndex((option) =>
           Object.is(option.option.value, item.option.value),
         );
-        let pointerDownSelected = false;
         listbox.append(
           div(
             {
@@ -534,19 +533,10 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
               "data-selected": String(
                 isSelected(selectionState.val, item.option),
               ),
-              onclick: () => {
-                if (pointerDownSelected) {
-                  pointerDownSelected = false;
-                  return;
-                }
-
-                selectOption(item.option);
-              },
+              onclick: () => selectOption(item.option),
               onpointerdown: (event: PointerEvent) => {
-                pointerDownSelected = true;
                 event.preventDefault();
                 event.stopPropagation();
-                selectOption(item.option);
               },
               role: "option",
             },
