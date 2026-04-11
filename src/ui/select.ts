@@ -524,6 +524,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     }
 
     const listbox = div({
+      class: "van-select__listbox",
       id: listboxId,
       role: "listbox",
     });

@@ -141,6 +141,24 @@ describe("Select DOM behavior", () => {
     expect(document.activeElement).toBe(getByRole(node, "combobox"));
   });
 
+  it("adds a class to the listbox for consumer styling", () => {
+    const value = van.state<SelectOption<string> | null>(null);
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+    });
+
+    document.body.append(node);
+
+    fireEvent.click(getByRole(node, "combobox"));
+
+    const listbox = getByRole(document.body, "listbox");
+    expect(listbox.classList.contains("van-select__listbox")).toBe(true);
+  });
+
   it("attaches the portal only while the select is focused", () => {
     const value = van.state<SelectOption<string> | null>(null);
     const inputValue = van.state("");

@@ -142,6 +142,10 @@
   pointer-events: auto;
 }
 
+.van-select__listbox {
+  display: block;
+}
+
 .van-select__group-label {
   color: var(--van-select-muted);
   font-size: 0.78rem;
