@@ -474,6 +474,45 @@ describe("Select DOM behavior", () => {
     ]);
   });
 
+  it("keeps the listbox and option nodes stable when toggling multi-select options", async () => {
+    const value = van.state<SelectOption<string>[]>([]);
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+      multiple: true,
+    });
+
+    document.body.append(node);
+
+    fireEvent.click(getByRole(node, "combobox"));
+
+    const listbox = getByRole(document.body, "listbox");
+    const option = getByRole(document.body, "option", { name: "Ford Transit" });
+
+    fireEvent.click(option);
+
+    expect(getByRole(document.body, "listbox")).toBe(listbox);
+    expect(getByRole(document.body, "option", { name: "Ford Transit" })).toBe(
+      option,
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(option.getAttribute("aria-selected")).toBe("true");
+
+    fireEvent.click(option);
+
+    expect(getByRole(document.body, "listbox")).toBe(listbox);
+    expect(getByRole(document.body, "option", { name: "Ford Transit" })).toBe(
+      option,
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(option.getAttribute("aria-selected")).toBe("false");
+  });
+
   it("renders async loading, error, and empty states", async () => {
     const value = van.state<SelectOption<string> | null>(null);
     const inputValue = van.state("");

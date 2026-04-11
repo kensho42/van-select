@@ -118,6 +118,11 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   const visibleOptions = van.state<FlatOption<TValue>[]>(
     props.loadOptions ? [] : filterLocalOptions(props.options, inputState.val),
   );
+  let renderedOptionEntries: Array<{
+    element: HTMLDivElement;
+    index: number;
+    option: SelectOption<TValue>;
+  }> = [];
   const menuId = makeId("van-select-menu");
   const listboxId = makeId("van-select-listbox");
   const requestManager = props.loadOptions
@@ -147,6 +152,17 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     highlightIndex.val = -1;
   };
 
+  const syncRenderedOptions = () => {
+    for (const entry of renderedOptionEntries) {
+      const selected = isSelected(selectionState.val, entry.option);
+      const highlighted = highlightIndex.val === entry.index;
+
+      entry.element.setAttribute("aria-selected", String(selected));
+      entry.element.dataset.highlighted = String(highlighted);
+      entry.element.dataset.selected = String(selected);
+    }
+  };
+
   const applyLocalSearch = () => {
     visibleOptions.val = filterLocalOptions(props.options, inputState.val);
     asyncState.val = "success";
@@ -161,7 +177,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
 
     asyncState.val = "loading";
     asyncError.val = null;
-    syncDom();
+    syncMenuDom();
 
     const result = await requestManager.request(inputState.val);
     if (!result.accepted) {
@@ -173,7 +189,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       asyncState.val = "error";
       asyncError.val = result.error.message;
       highlightIndex.val = -1;
-      syncDom();
+      syncMenuDom();
       return;
     }
 
@@ -181,7 +197,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     asyncState.val = "success";
     asyncError.val = null;
     refreshHighlight();
-    syncDom();
+    syncMenuDom();
   };
 
   const syncOptions = () => {
@@ -202,7 +218,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     isOpen.val = true;
     props.onOpenChange?.(true);
     syncOptions();
-    syncDom();
+    syncValueDom();
+    syncMenuDom();
   };
 
   const closeMenu = () => {
@@ -213,17 +230,20 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     isOpen.val = false;
     props.onOpenChange?.(false);
     highlightIndex.val = -1;
-    syncDom();
+    syncValueDom();
+    syncMenuDom();
   };
 
   const clearInputAfterSelection = () => {
+    const hadInput = Boolean(inputState.val);
     inputState.val = "";
     props.onSearch?.("");
+    return hadInput;
   };
 
   const clearSelection = () => {
     selectionState.val = (multiple ? [] : null) as typeof selectionState.val;
-    clearInputAfterSelection();
+    return clearInputAfterSelection();
   };
 
   const selectOption = (option: SelectOption<TValue>) => {
@@ -240,14 +260,18 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     if (!multiple) {
       clearInputAfterSelection();
       closeMenu();
-      syncDom();
+      syncValueDom();
+      syncRenderedOptions();
       return;
     }
 
-    inputState.val = "";
-    props.onSearch?.("");
-    syncOptions();
-    syncDom();
+    const hadInput = clearInputAfterSelection();
+    if (hadInput) {
+      syncOptions();
+      syncMenuDom();
+    }
+    syncValueDom();
+    syncRenderedOptions();
   };
 
   const handleBackspace = () => {
@@ -263,7 +287,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     selectionState.val = removeLastValue(
       currentValue,
     ) as typeof selectionState.val;
-    syncDom();
+    syncValueDom();
+    syncRenderedOptions();
   };
 
   const root = div();
@@ -320,7 +345,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     id: makeId("van-select-input"),
     onblur: () => {
       isFocused.val = false;
-      syncDom();
+      syncValueDom();
     },
     onclick: () => {
       openMenu();
@@ -335,7 +360,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       props.onSearch?.(target.value);
       openMenu();
       syncOptions();
-      syncDom();
+      syncValueDom();
+      syncMenuDom();
     },
     onkeydown: (event: KeyboardEvent) => {
       switch (event.key) {
@@ -347,7 +373,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
             highlightIndex.val,
             1,
           );
-          syncDom();
+          syncRenderedOptions();
           break;
         case "ArrowUp":
           event.preventDefault();
@@ -357,7 +383,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
             highlightIndex.val,
             -1,
           );
-          syncDom();
+          syncRenderedOptions();
           break;
         case "Enter": {
           if (!isOpen.val) {
@@ -423,7 +449,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
                 selectionState.val = currentValue.filter(
                   (value) => !Object.is(value.value, option.value),
                 ) as typeof selectionState.val;
-                syncDom();
+                syncValueDom();
+                syncRenderedOptions();
               },
               onmousedown: (event: MouseEvent) => {
                 event.preventDefault();
@@ -478,9 +505,13 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
             class: "van-select__clear",
             onclick: (event: MouseEvent) => {
               event.stopPropagation();
-              clearSelection();
-              syncOptions();
-              syncDom();
+              const hadInput = clearSelection();
+              if (hadInput) {
+                syncOptions();
+                syncMenuDom();
+              }
+              syncValueDom();
+              syncRenderedOptions();
             },
             onmousedown: (event: MouseEvent) => {
               event.preventDefault();
@@ -499,6 +530,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
 
   const renderMenu = () => {
     if (!isOpen.val) {
+      renderedOptionEntries = [];
       menu.replaceChildren();
       return;
     }
@@ -519,6 +551,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     }
 
     if (visibleOptions.val.length === 0) {
+      renderedOptionEntries = [];
       setMessage(menu, "note", noOptionsText);
       return;
     }
@@ -528,6 +561,12 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       id: listboxId,
       role: "listbox",
     });
+
+    const entries: Array<{
+      element: HTMLDivElement;
+      index: number;
+      option: SelectOption<TValue>;
+    }> = [];
 
     for (const group of groupVisibleOptions(visibleOptions.val)) {
       if (group.groupLabel) {
@@ -540,31 +579,33 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         const index = visibleOptions.val.findIndex((option) =>
           Object.is(option.option.value, item.option.value),
         );
-        listbox.append(
-          div(
-            {
-              "aria-selected": String(
-                isSelected(selectionState.val, item.option),
-              ),
-              class: "van-select__option",
-              "data-disabled": String(Boolean(item.option.disabled)),
-              "data-highlighted": String(highlightIndex.val === index),
-              "data-selected": String(
-                isSelected(selectionState.val, item.option),
-              ),
-              onclick: () => selectOption(item.option),
-              onpointerdown: (event: PointerEvent) => {
-                event.preventDefault();
-                event.stopPropagation();
-              },
-              role: "option",
+        const optionElement = div(
+          {
+            "aria-selected": "false",
+            class: "van-select__option",
+            "data-disabled": String(Boolean(item.option.disabled)),
+            "data-highlighted": "false",
+            "data-selected": "false",
+            onclick: () => selectOption(item.option),
+            onpointerdown: (event: PointerEvent) => {
+              event.preventDefault();
+              event.stopPropagation();
             },
-            formatOptionNode(item.option, props.formatOptionLabel),
-          ),
+            role: "option",
+          },
+          formatOptionNode(item.option, props.formatOptionLabel),
         );
+        entries.push({
+          element: optionElement,
+          index,
+          option: item.option,
+        });
+        listbox.append(optionElement);
       }
     }
 
+    renderedOptionEntries = entries;
+    syncRenderedOptions();
     menu.replaceChildren(listbox);
   };
 
@@ -619,8 +660,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     }
   };
 
-  const syncDom = () => {
-    applyRootClassName();
+  const syncValueDom = () => {
     inputElement.value = inputState.val;
     inputElement.placeholder = placeholderText(
       selectionState.val,
@@ -631,6 +671,10 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     inputElement.setAttribute("aria-expanded", String(isOpen.val));
     renderValue();
     renderIndicators();
+  };
+
+  const syncMenuDom = () => {
+    applyRootClassName();
     renderMenu();
     updatePortalMount();
     updatePortalVisibility();
@@ -639,12 +683,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   van.derive(() => {
     selectionState.val;
     inputState.val;
-    isFocused.val;
-    visibleOptions.val;
-    asyncState.val;
-    asyncError.val;
     isOpen.val;
-    syncDom();
+    syncValueDom();
   });
 
   const outsideClickHandler = (event: MouseEvent) => {
@@ -664,7 +704,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     applyLocalSearch();
   }
 
-  syncDom();
+  syncValueDom();
+  syncMenuDom();
 
   return root;
 };
