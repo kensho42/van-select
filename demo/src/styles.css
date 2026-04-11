@@ -631,6 +631,23 @@ a {
   font-weight: 650;
 }
 
+.option-label {
+  align-items: center;
+  display: inline-flex;
+  gap: 10px;
+}
+
+.option-label__check {
+  color: var(--demo-accent);
+  font-weight: 800;
+  min-width: 0.9em;
+  text-align: center;
+}
+
+.option-label__text {
+  font-weight: 600;
+}
+
 @keyframes demo-rise {
   from {
     opacity: 0;

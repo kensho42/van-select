@@ -6,6 +6,17 @@ export type SelectFormatLabel<TValue> = (
   option: SelectOption<TValue>,
 ) => Node | string;
 
+export type SelectOptionLabelContext = {
+  highlighted: State<boolean>;
+  multiple: boolean;
+  selected: State<boolean>;
+};
+
+export type SelectOptionFormatLabel<TValue> = (
+  option: SelectOption<TValue>,
+  context: SelectOptionLabelContext,
+) => Node | string;
+
 export type SelectOption<TValue> = {
   value: TValue;
   label: string;
@@ -36,7 +47,7 @@ type SelectCommonProps<TValue> = {
   emptyText?: string;
   errorText?: string | ((message: string) => string);
   autocomplete?: string;
-  formatOptionLabel?: SelectFormatLabel<TValue>;
+  formatOptionLabel?: SelectOptionFormatLabel<TValue>;
   formatValueLabel?: SelectFormatLabel<TValue>;
   inputValue?: State<string>;
   loadingText?: string;

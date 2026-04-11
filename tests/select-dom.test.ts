@@ -10,6 +10,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Select } from "../src";
 import type { SelectOption, SelectOptionInput } from "../src/types";
 
+const { span } = van.tags;
+
 const localOptions: SelectOptionInput<string>[] = [
   { value: "sprinter", label: "Mercedes Sprinter" },
   { value: "transit", label: "Ford Transit" },
@@ -511,6 +513,46 @@ describe("Select DOM behavior", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(option.getAttribute("aria-selected")).toBe("false");
+  });
+
+  it("renders a reactive checkmark from formatOptionLabel in multi-select mode", async () => {
+    const value = van.state<SelectOption<string>[]>([]);
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+      multiple: true,
+      formatOptionLabel: (option, meta) =>
+        span(
+          { class: "option-label" },
+          span({ class: "option-label__check" }, () =>
+            meta.selected.val ? "✓" : "",
+          ),
+          span({ class: "option-label__text" }, option.label),
+        ),
+    });
+
+    document.body.append(node);
+
+    fireEvent.click(getByRole(node, "combobox"));
+
+    const option = getByRole(document.body, "option", { name: "Ford Transit" });
+    const checkmark = option.querySelector<HTMLElement>(".option-label__check");
+    expect(checkmark?.textContent).toBe("");
+
+    fireEvent.click(option);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(checkmark?.textContent).toBe("✓");
+
+    fireEvent.click(option);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(checkmark?.textContent).toBe("");
   });
 
   it("renders async loading, error, and empty states", async () => {

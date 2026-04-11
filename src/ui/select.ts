@@ -15,6 +15,8 @@ import type {
   SelectAsyncState,
   SelectFormatLabel,
   SelectOption,
+  SelectOptionFormatLabel,
+  SelectOptionLabelContext,
   SelectProps,
   SelectValue,
   SingleSelectValue,
@@ -44,10 +46,19 @@ const isSelected = <TValue>(
     ? selectedValue.some((value) => Object.is(value.value, option.value))
     : Boolean(selectedValue && Object.is(selectedValue.value, option.value));
 
-const formatOptionNode = <TValue>(
+const formatValueNode = <TValue>(
   option: SelectOption<TValue>,
   formatter?: SelectFormatLabel<TValue>,
 ) => normalizeChild(formatter ? formatter(option) : option.label);
+
+const formatOptionNode = <TValue>(
+  option: SelectOption<TValue>,
+  formatter?: SelectOptionFormatLabel<TValue>,
+  context?: SelectOptionLabelContext,
+) =>
+  normalizeChild(
+    formatter && context ? formatter(option, context) : option.label,
+  );
 
 const placeholderText = <TValue>(
   value: SelectValue<TValue>,
@@ -121,7 +132,9 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   let renderedOptionEntries: Array<{
     element: HTMLDivElement;
     index: number;
+    highlighted: State<boolean>;
     option: SelectOption<TValue>;
+    selected: State<boolean>;
   }> = [];
   const menuId = makeId("van-select-menu");
   const listboxId = makeId("van-select-listbox");
@@ -157,6 +170,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       const selected = isSelected(selectionState.val, entry.option);
       const highlighted = highlightIndex.val === entry.index;
 
+      entry.selected.val = selected;
+      entry.highlighted.val = highlighted;
       entry.element.setAttribute("aria-selected", String(selected));
       entry.element.dataset.highlighted = String(highlighted);
       entry.element.dataset.selected = String(selected);
@@ -439,7 +454,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       for (const option of visibleSelections) {
         const chip = span(
           { class: "van-select__chip" },
-          formatOptionNode(option, props.formatValueLabel),
+          formatValueNode(option, props.formatValueLabel),
           button(
             {
               "aria-label": `Remove ${option.label}`,
@@ -565,7 +580,9 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     const entries: Array<{
       element: HTMLDivElement;
       index: number;
+      highlighted: State<boolean>;
       option: SelectOption<TValue>;
+      selected: State<boolean>;
     }> = [];
 
     for (const group of groupVisibleOptions(visibleOptions.val)) {
@@ -579,6 +596,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         const index = visibleOptions.val.findIndex((option) =>
           Object.is(option.option.value, item.option.value),
         );
+        const selected = van.state(isSelected(selectionState.val, item.option));
+        const highlighted = van.state(highlightIndex.val === index);
         const optionElement = div(
           {
             "aria-selected": "false",
@@ -593,12 +612,18 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
             },
             role: "option",
           },
-          formatOptionNode(item.option, props.formatOptionLabel),
+          formatOptionNode(item.option, props.formatOptionLabel, {
+            highlighted,
+            multiple,
+            selected,
+          }),
         );
         entries.push({
           element: optionElement,
           index,
           option: item.option,
+          highlighted,
+          selected,
         });
         listbox.append(optionElement);
       }

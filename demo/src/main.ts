@@ -382,6 +382,14 @@ const multiSelect = makeSelect({
   placeholder: "Add fleet vehicles",
   clearable: true,
   maxVisibleSelections: 2,
+  formatOptionLabel: (item: SelectOption<string>, meta) =>
+    span(
+      { class: "option-label" },
+      span({ class: "option-label__check" }, () =>
+        meta.selected.val ? "✓" : "",
+      ),
+      span({ class: "option-label__text" }, item.label),
+    ),
   formatValueLabel: (selected: SelectOption<string>) =>
     selected.label.toUpperCase(),
 });
@@ -537,7 +545,7 @@ const multiCard = createScenarioCard({
   eyebrow: "Scenario 2",
   title: "Local multi select",
   description:
-    "Multiple mode shows chip rendering, removal, and a formatter for selected values.",
+    "Multiple mode shows chip rendering, removal, a formatter for selected values, and reactive checkmarks in the dropdown list.",
   snippet: `const value = van.state<SelectOption<string>[]>([
   { value: "sprinter", label: "Mercedes Sprinter" },
   { value: "proace", label: "Toyota Proace" },
@@ -551,6 +559,12 @@ Select({
   inputValue,
   clearable: true,
   maxVisibleSelections: 2,
+  formatOptionLabel: (item, meta) => (
+    <span>
+      <span>{meta.selected.val ? "✓" : ""}</span>
+      <span>{item.label}</span>
+    </span>
+  ),
   formatValueLabel: (option) => option.label.toUpperCase(),
 });`,
   live: attachScenario("Local multi select", "Multiple chips", multiSelect),

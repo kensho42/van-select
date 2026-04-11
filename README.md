@@ -49,6 +49,8 @@ The public package is `van-select`. It exports a single `Select` component and t
 - `SelectOption`
 - `SelectOptionGroup`
 - `SelectOptionInput`
+- `SelectOptionFormatLabel`
+- `SelectOptionLabelContext`
 - `SelectProps`
 
 ### Example
@@ -111,6 +113,29 @@ Select({
   loadingText: "Searching remote inventory...",
   noOptionsText: "No matches found",
   errorText: (message) => `Search failed: ${message}`,
+  });
+```
+
+### Reactive option labels
+
+`formatOptionLabel` receives reactive metadata for each dropdown item. Use it for checkmarks, badges, or other stateful adornments.
+
+```ts
+const { span } = van.tags;
+
+Select({
+  multiple: true,
+  options,
+  value,
+  inputValue,
+  formatOptionLabel: (option, meta) =>
+    span(
+      { class: "van-option" },
+      span({ class: "van-option__check" }, () =>
+        meta.selected.val ? "✓" : "",
+      ),
+      span(option.label),
+    ),
 });
 ```
 
@@ -136,6 +161,8 @@ Select({
 - `onSearch?`
 - `formatOptionLabel?`
 - `formatValueLabel?`
+
+`formatOptionLabel(option, meta)` receives reactive `selected` and `highlighted` states for each dropdown item.
 
 ### Theming
 
