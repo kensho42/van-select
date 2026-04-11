@@ -141,6 +141,32 @@ describe("Select DOM behavior", () => {
     expect(document.activeElement).toBe(getByRole(node, "combobox"));
   });
 
+  it("attaches the portal only while the select is focused", () => {
+    const value = van.state<SelectOption<string> | null>(null);
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+    });
+
+    document.body.append(node);
+
+    expect(document.body.querySelector(".van-select__portal")).toBeNull();
+
+    const combobox = getByRole(node, "combobox");
+    fireEvent.focus(combobox);
+
+    expect(document.body.querySelector(".van-select__portal")).toBeTruthy();
+    expect(getByRole(document.body, "listbox")).toBeTruthy();
+
+    fireEvent.blur(combobox);
+
+    expect(document.body.querySelector(".van-select__portal")).toBeNull();
+    expect(queryByRole(document.body, "listbox")).toBeNull();
+  });
+
   it("keeps portal menu text readable when the page text is light", () => {
     const value = van.state<SelectOption<string> | null>(null);
     const inputValue = van.state("");

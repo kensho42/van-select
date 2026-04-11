@@ -198,6 +198,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       return;
     }
 
+    isFocused.val = true;
     isOpen.val = true;
     props.onOpenChange?.(true);
     syncOptions();
@@ -319,6 +320,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     id: makeId("van-select-input"),
     onblur: () => {
       isFocused.val = false;
+      syncDom();
     },
     onclick: () => {
       openMenu();
@@ -566,7 +568,6 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   };
 
   van.add(portal, menu);
-  document.body.append(portal);
   van.add(root, control);
 
   const positionMenu = () => {
@@ -593,10 +594,26 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     menu.style.width = `${controlRect.width}px`;
   };
 
+  const updatePortalMount = () => {
+    const shouldMount = isFocused.val && isOpen.val;
+
+    if (shouldMount) {
+      if (!portal.isConnected) {
+        document.body.append(portal);
+      }
+      return;
+    }
+
+    if (portal.isConnected) {
+      portal.remove();
+    }
+  };
+
   const updatePortalVisibility = () => {
-    portal.hidden = !isOpen.val;
-    menu.hidden = !isOpen.val;
-    if (isOpen.val) {
+    const shouldMount = isFocused.val && isOpen.val;
+    portal.hidden = !shouldMount;
+    menu.hidden = !shouldMount;
+    if (shouldMount) {
       positionMenu();
     }
   };
@@ -614,12 +631,14 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     renderValue();
     renderIndicators();
     renderMenu();
+    updatePortalMount();
     updatePortalVisibility();
   };
 
   van.derive(() => {
     selectionState.val;
     inputState.val;
+    isFocused.val;
     visibleOptions.val;
     asyncState.val;
     asyncError.val;
