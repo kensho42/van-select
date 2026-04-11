@@ -596,7 +596,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   };
 
   const updatePortalMount = () => {
-    const shouldMount = isFocused.val && isOpen.val;
+    const shouldMount = isOpen.val;
 
     if (shouldMount) {
       if (!portal.isConnected) {
@@ -611,7 +611,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   };
 
   const updatePortalVisibility = () => {
-    const shouldMount = isFocused.val && isOpen.val;
+    const shouldMount = isOpen.val;
     portal.hidden = !shouldMount;
     menu.hidden = !shouldMount;
     if (shouldMount) {

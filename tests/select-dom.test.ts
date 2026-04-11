@@ -159,7 +159,7 @@ describe("Select DOM behavior", () => {
     expect(listbox.classList.contains("van-select__listbox")).toBe(true);
   });
 
-  it("attaches the portal only while the select is focused", () => {
+  it("keeps the menu open when the input blurs", () => {
     const value = van.state<SelectOption<string> | null>(null);
     const inputValue = van.state("");
 
@@ -181,8 +181,8 @@ describe("Select DOM behavior", () => {
 
     fireEvent.blur(combobox);
 
-    expect(document.body.querySelector(".van-select__portal")).toBeNull();
-    expect(queryByRole(document.body, "listbox")).toBeNull();
+    expect(document.body.querySelector(".van-select__portal")).toBeTruthy();
+    expect(getByRole(document.body, "listbox")).toBeTruthy();
   });
 
   it("keeps portal menu text readable when the page text is light", () => {
