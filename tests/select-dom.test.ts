@@ -18,6 +18,19 @@ const localOptions: SelectOptionInput<string>[] = [
   { value: "ducato", label: "Fiat Ducato" },
 ];
 
+const makeControlRect = (bottom: number): DOMRect =>
+  ({
+    bottom,
+    height: 44,
+    left: 24,
+    right: 304,
+    top: bottom - 44,
+    width: 280,
+    x: 24,
+    y: bottom - 44,
+    toJSON: () => ({}),
+  }) as DOMRect;
+
 describe("Select DOM behavior", () => {
   beforeEach(() => {
     document.body.replaceChildren();
@@ -445,6 +458,136 @@ describe("Select DOM behavior", () => {
 
       expect(menu?.style.top).toBe("362px");
     } finally {
+      Object.defineProperty(window, "visualViewport", {
+        configurable: true,
+        value: originalVisualViewport,
+      });
+    }
+  });
+
+  it("repositions the menu after multi-select chips change the control height", () => {
+    const value = van.state<SelectOption<string>[]>([]);
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+      multiple: true,
+    });
+
+    document.body.append(node);
+
+    const control = node.querySelector<HTMLElement>(".van-select__control");
+    expect(control).toBeTruthy();
+    if (!control) {
+      return;
+    }
+
+    const rectSpy = vi
+      .spyOn(control, "getBoundingClientRect")
+      .mockImplementation(() =>
+        makeControlRect(
+          control.querySelectorAll(".van-select__chip").length > 0 ? 180 : 120,
+        ),
+      );
+
+    try {
+      fireEvent.click(getByRole(node, "combobox"));
+
+      const menu =
+        document.body.querySelector<HTMLElement>(".van-select__menu");
+      expect(menu?.style.top).toBe("130px");
+
+      fireEvent.click(
+        getByRole(document.body, "option", { name: "Ford Transit" }),
+      );
+
+      expect(menu?.style.top).toBe("190px");
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("repositions the menu on blur before visual viewport events settle", () => {
+    const value = van.state<SelectOption<string> | null>(null);
+    const inputValue = van.state("");
+
+    let viewportOffsetTop = 120;
+    const viewport = new EventTarget();
+    Object.defineProperty(viewport, "offsetLeft", {
+      configurable: true,
+      get: () => 0,
+    });
+    Object.defineProperty(viewport, "offsetTop", {
+      configurable: true,
+      get: () => viewportOffsetTop,
+    });
+
+    const originalVisualViewport = window.visualViewport;
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: viewport,
+    });
+
+    let pendingFrame: ((time: number) => void) | null = null;
+    const rafSpy = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((callback: FrameRequestCallback) => {
+        pendingFrame = callback;
+        return 1;
+      });
+    const cancelSpy = vi
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation(() => undefined);
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+    });
+
+    document.body.append(node);
+
+    const control = node.querySelector<HTMLElement>(".van-select__control");
+    expect(control).toBeTruthy();
+    if (!control) {
+      rafSpy.mockRestore();
+      cancelSpy.mockRestore();
+      Object.defineProperty(window, "visualViewport", {
+        configurable: true,
+        value: originalVisualViewport,
+      });
+      return;
+    }
+
+    const rectSpy = vi
+      .spyOn(control, "getBoundingClientRect")
+      .mockReturnValue(makeControlRect(160));
+
+    try {
+      fireEvent.click(getByRole(node, "combobox"));
+
+      const menu =
+        document.body.querySelector<HTMLElement>(".van-select__menu");
+      expect(menu?.style.top).toBe("290px");
+
+      viewportOffsetTop = 0;
+      fireEvent.blur(getByRole(node, "combobox"));
+
+      expect(menu?.style.top).toBe("290px");
+      expect(pendingFrame).toBeTruthy();
+
+      if (pendingFrame !== null) {
+        const runPendingFrame = pendingFrame as (time: number) => void;
+        runPendingFrame(16);
+      }
+
+      expect(menu?.style.top).toBe("170px");
+    } finally {
+      rectSpy.mockRestore();
+      rafSpy.mockRestore();
+      cancelSpy.mockRestore();
       Object.defineProperty(window, "visualViewport", {
         configurable: true,
         value: originalVisualViewport,

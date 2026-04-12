@@ -6,8 +6,11 @@ import { defineConfig } from "vitest/config";
 function copyReadmeToDist() {
   return {
     name: "copy-readme-to-dist",
-    async writeBundle(options) {
-      await copyFile(resolve("README.md"), resolve(options.dir ?? "dist", "README.md"));
+    async writeBundle(options: { dir?: string }) {
+      await copyFile(
+        resolve("README.md"),
+        resolve(options.dir ?? "dist", "README.md"),
+      );
     },
   };
 }

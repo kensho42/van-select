@@ -129,6 +129,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   const visibleOptions = van.state<FlatOption<TValue>[]>(
     props.loadOptions ? [] : filterLocalOptions(props.options, inputState.val),
   );
+  let positionMenuFrame: number | null = null;
   let renderedOptionEntries: Array<{
     element: HTMLDivElement;
     index: number;
@@ -287,6 +288,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     }
     syncValueDom();
     syncRenderedOptions();
+    positionMenu();
   };
 
   const handleBackspace = () => {
@@ -304,6 +306,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     ) as typeof selectionState.val;
     syncValueDom();
     syncRenderedOptions();
+    positionMenu();
   };
 
   const root = div();
@@ -361,6 +364,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     onblur: () => {
       isFocused.val = false;
       syncValueDom();
+      schedulePositionMenu();
     },
     onclick: () => {
       openMenu();
@@ -466,6 +470,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
                 ) as typeof selectionState.val;
                 syncValueDom();
                 syncRenderedOptions();
+                positionMenu();
               },
               onmousedown: (event: MouseEvent) => {
                 event.preventDefault();
@@ -527,6 +532,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
               }
               syncValueDom();
               syncRenderedOptions();
+              positionMenu();
             },
             onmousedown: (event: MouseEvent) => {
               event.preventDefault();
@@ -659,6 +665,26 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     menu.style.left = `${controlRect.left + viewportOffsetLeft}px`;
     menu.style.top = `${controlRect.bottom + viewportOffsetTop + 10}px`;
     menu.style.width = `${controlRect.width}px`;
+  };
+
+  const schedulePositionMenu = () => {
+    if (!isOpen.val) {
+      return;
+    }
+
+    if (positionMenuFrame !== null) {
+      window.cancelAnimationFrame?.(positionMenuFrame);
+      window.clearTimeout(positionMenuFrame);
+    }
+
+    const scheduleFrame =
+      window.requestAnimationFrame ??
+      ((callback: FrameRequestCallback) => window.setTimeout(callback, 16));
+
+    positionMenuFrame = scheduleFrame(() => {
+      positionMenuFrame = null;
+      positionMenu();
+    });
   };
 
   const updatePortalMount = () => {
