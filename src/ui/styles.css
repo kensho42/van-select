@@ -80,6 +80,10 @@
   padding: 0;
 }
 
+.van-select__input[data-focus-suppressed="true"] {
+  pointer-events: none;
+}
+
 .van-select__input::placeholder,
 .van-select__placeholder {
   color: var(--van-select-muted);

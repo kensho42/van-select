@@ -53,6 +53,7 @@ type SelectCommonProps<TValue> = {
   loadingText?: string;
   loadOptions?: (query: string) => Promise<SelectOption<TValue>[]>;
   maxVisibleSelections?: number;
+  focusOnOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   onSearch?: (query: string) => void;
   options: SelectOptionInput<TValue>[];

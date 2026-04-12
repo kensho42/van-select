@@ -156,11 +156,14 @@ Select({
 - `emptyText?`
 - `noOptionsText?`
 - `maxVisibleSelections?`
+- `focusOnOpen?`
 - `errorText?`
 - `onOpenChange?`
 - `onSearch?`
 - `formatOptionLabel?`
 - `formatValueLabel?`
+
+Set `focusOnOpen: false` to open the menu without focusing the input. This avoids opening the virtual keyboard on the first tap; after the menu is open, tapping the input still focuses it for search.
 
 `formatOptionLabel(option, meta)` receives reactive `selected` and `highlighted` states for each dropdown item.
 

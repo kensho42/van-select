@@ -327,6 +327,10 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     {
       class: "van-select__control",
       onmousedown: (event: MouseEvent) => {
+        if (event.target instanceof HTMLInputElement) {
+          return;
+        }
+
         if (
           props.disabled ||
           (event.target instanceof HTMLElement &&
@@ -338,6 +342,10 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         event.preventDefault();
       },
       onclick: (event: MouseEvent) => {
+        if (event.target instanceof HTMLInputElement) {
+          return;
+        }
+
         if (
           props.disabled ||
           (event.target instanceof HTMLElement &&
@@ -347,7 +355,9 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         }
 
         openMenu();
-        inputElement.focus();
+        if (props.focusOnOpen ?? true) {
+          inputElement.focus();
+        }
       },
     },
     valueContainer,
@@ -372,6 +382,12 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     onfocus: () => {
       isFocused.val = true;
       openMenu();
+    },
+    onpointerdown: (event: PointerEvent) => {
+      if (props.focusOnOpen === false && !isOpen.val) {
+        event.preventDefault();
+        openMenu();
+      }
     },
     oninput: (event: Event) => {
       const target = event.target as HTMLInputElement;
@@ -712,6 +728,9 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   };
 
   const syncValueDom = () => {
+    inputElement.dataset.focusSuppressed = String(
+      props.focusOnOpen === false && !isOpen.val,
+    );
     inputElement.value = inputState.val;
     inputElement.placeholder = placeholderText(
       selectionState.val,

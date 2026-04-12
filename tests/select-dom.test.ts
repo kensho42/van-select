@@ -123,6 +123,58 @@ describe("Select DOM behavior", () => {
     ).toBe("new-password");
   });
 
+  it("can open without moving focus to the input", () => {
+    const value = van.state<SelectOption<string> | null>(null);
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+      focusOnOpen: false,
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    const focusSpy = vi.spyOn(combobox, "focus");
+
+    fireEvent.click(node.querySelector(".van-select__control") as Element);
+
+    expect(focusSpy).not.toHaveBeenCalled();
+    expect(getByRole(document.body, "listbox")).toBeTruthy();
+  });
+
+  it("suppresses input pointer focus only until the menu is open", () => {
+    const value = van.state<SelectOption<string> | null>(null);
+    const inputValue = van.state("");
+
+    const node = Select({
+      options: localOptions,
+      value,
+      inputValue,
+      focusOnOpen: false,
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    expect(combobox.getAttribute("data-focus-suppressed")).toBe("true");
+
+    fireEvent.click(node.querySelector(".van-select__control") as Element);
+
+    expect(combobox.getAttribute("data-focus-suppressed")).toBe("false");
+    expect(getByRole(document.body, "listbox")).toBeTruthy();
+
+    const mouseDown = new MouseEvent("mousedown", {
+      bubbles: true,
+      cancelable: true,
+    });
+    combobox.dispatchEvent(mouseDown);
+
+    expect(mouseDown.defaultPrevented).toBe(false);
+  });
+
   it("opens the selected value area on click, not pointer down", () => {
     const value = van.state<SelectOption<string> | null>({
       value: "transit",
