@@ -49,7 +49,7 @@ describe("Select DOM behavior", () => {
 
     document.body.append(node);
 
-    const combobox = getByRole(node, "combobox");
+    const combobox = getByRole(node, "combobox") as HTMLInputElement;
     fireEvent.click(combobox);
     fireEvent.input(combobox, { target: { value: "Ford" } });
 
@@ -822,6 +822,202 @@ describe("Select DOM behavior", () => {
     expect(getByRole(document.body, "note").textContent).toContain(
       "Nada encontrado",
     );
+  });
+
+  it("offers creation when search has no exact match, including alongside partial matches", async () => {
+    const value = van.state<SelectOption<string>[]>([]);
+    const inputValue = van.state("");
+
+    const node = Select({
+      multiple: true,
+      options: localOptions,
+      value,
+      inputValue,
+      onCreateOption: async (query) => ({
+        value: query.toLowerCase(),
+        label: query,
+      }),
+      formatCreateOptionLabel: (query) => `Create “${query}”`,
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    fireEvent.click(combobox);
+    fireEvent.input(combobox, { target: { value: "Transit" } });
+
+    expect(
+      getByRole(document.body, "option", { name: "Ford Transit" }),
+    ).toBeTruthy();
+
+    const createOption = getByRole(document.body, "option", {
+      name: "Create “Transit”",
+    });
+    fireEvent.click(createOption);
+
+    await vi.waitFor(() => {
+      expect(value.val).toEqual([{ value: "transit", label: "Transit" }]);
+    });
+    expect(inputValue.val).toBe("");
+  });
+
+  it("does not offer creation for blank or case-insensitive exact matches", () => {
+    const value = van.state<SelectOption<string>[]>([]);
+    const inputValue = van.state("");
+
+    const node = Select({
+      multiple: true,
+      options: localOptions,
+      value,
+      inputValue,
+      onCreateOption: async (query) => ({ value: query, label: query }),
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    fireEvent.click(combobox);
+    fireEvent.input(combobox, { target: { value: "   " } });
+    expect(queryByRole(document.body, "option", { name: /Create/ })).toBeNull();
+
+    fireEvent.input(combobox, { target: { value: " ford transit " } });
+    expect(queryByRole(document.body, "option", { name: /Create/ })).toBeNull();
+  });
+
+  it("allows consumers to suppress creation with a visibility predicate", () => {
+    const value = van.state<SelectOption<string>[]>([]);
+    const inputValue = van.state("");
+
+    const node = Select({
+      multiple: true,
+      options: [],
+      value,
+      inputValue,
+      onCreateOption: async (query) => ({ value: query, label: query }),
+      isCreateOptionVisible: () => false,
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    fireEvent.click(combobox);
+    fireEvent.input(combobox, { target: { value: "Culture" } });
+
+    expect(queryByRole(document.body, "option", { name: /Create/ })).toBeNull();
+    expect(getByRole(document.body, "note").textContent).toContain(
+      "No options found",
+    );
+  });
+
+  it("never offers a blank create action even when a custom predicate allows it", () => {
+    const value = van.state<SelectOption<string>[]>([]);
+    const inputValue = van.state("");
+
+    const node = Select({
+      multiple: true,
+      options: [],
+      value,
+      inputValue,
+      onCreateOption: async (query) => ({ value: query, label: query }),
+      isCreateOptionVisible: () => true,
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    fireEvent.click(combobox);
+    fireEvent.input(combobox, { target: { value: "   " } });
+
+    expect(queryByRole(document.body, "option", { name: /Create/ })).toBeNull();
+  });
+
+  it("creates the highlighted value with Enter and blocks duplicate submissions", async () => {
+    const value = van.state<SelectOption<string>[]>([]);
+    const inputValue = van.state("");
+    let resolveCreate: ((option: SelectOption<string>) => void) | undefined;
+    const onCreateOption = vi.fn(
+      () =>
+        new Promise<SelectOption<string>>((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+
+    const node = Select({
+      multiple: true,
+      options: [],
+      value,
+      inputValue,
+      onCreateOption,
+      creatingText: "Creating tag...",
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox") as HTMLInputElement;
+    combobox.focus();
+    fireEvent.click(combobox);
+    fireEvent.input(combobox, { target: { value: "Culture" } });
+    fireEvent.keyDown(combobox, { key: "ArrowDown" });
+    const createOption = getByRole(document.body, "option", {
+      name: "Create “Culture”",
+    });
+    expect(combobox.getAttribute("aria-activedescendant")).toBe(
+      createOption.id,
+    );
+    fireEvent.keyDown(combobox, { key: "Enter" });
+    fireEvent.keyDown(combobox, { key: "Enter" });
+
+    expect(onCreateOption).toHaveBeenCalledTimes(1);
+    expect(combobox.disabled).toBe(false);
+    expect(document.activeElement).toBe(combobox);
+    expect(getByRole(document.body, "status").textContent).toContain(
+      "Creating tag...",
+    );
+
+    resolveCreate?.({ value: "culture-id", label: "Culture" });
+    await vi.waitFor(() => {
+      expect(value.val).toEqual([{ value: "culture-id", label: "Culture" }]);
+    });
+  });
+
+  it("keeps the query open and allows retry after creation fails", async () => {
+    const value = van.state<SelectOption<string>[]>([]);
+    const inputValue = van.state("");
+    const onCreateOption = vi
+      .fn<(query: string) => Promise<SelectOption<string>>>()
+      .mockRejectedValueOnce(new Error("Tag creation failed"))
+      .mockResolvedValueOnce({ value: "culture-id", label: "Culture" });
+
+    const node = Select({
+      multiple: true,
+      options: [],
+      value,
+      inputValue,
+      onCreateOption,
+    });
+
+    document.body.append(node);
+
+    const combobox = getByRole(node, "combobox");
+    fireEvent.click(combobox);
+    fireEvent.input(combobox, { target: { value: "Culture" } });
+    fireEvent.click(
+      getByRole(document.body, "option", { name: "Create “Culture”" }),
+    );
+
+    expect((await findByRole(document.body, "alert")).textContent).toContain(
+      "Tag creation failed",
+    );
+    expect(inputValue.val).toBe("Culture");
+    expect(value.val).toEqual([]);
+
+    fireEvent.click(
+      getByRole(document.body, "option", { name: "Create “Culture”" }),
+    );
+
+    await vi.waitFor(() => {
+      expect(value.val).toEqual([{ value: "culture-id", label: "Culture" }]);
+    });
   });
 
   it("collapses extra multi-select values into a summary chip", () => {

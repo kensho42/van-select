@@ -7,7 +7,6 @@ import {
   type FlatOption,
   filterLocalOptions,
   flattenOptions,
-  getNextHighlightIndex,
   removeLastValue,
 } from "../state/utils";
 import type {
@@ -59,6 +58,19 @@ const formatOptionNode = <TValue>(
   normalizeChild(
     formatter && context ? formatter(option, context) : option.label,
   );
+
+const shouldShowCreateOptionByDefault = <TValue>(
+  query: string,
+  options: SelectOption<TValue>[],
+) => {
+  const normalizedQuery = query.trim().toLowerCase();
+  return (
+    normalizedQuery.length > 0 &&
+    !options.some(
+      (option) => option.label.trim().toLowerCase() === normalizedQuery,
+    )
+  );
+};
 
 const placeholderText = <TValue>(
   value: SelectValue<TValue>,
@@ -126,6 +138,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     props.loadOptions ? "idle" : "success",
   );
   const asyncError = van.state<string | null>(null);
+  const creationError = van.state<string | null>(null);
+  const isCreating = van.state(false);
   const visibleOptions = van.state<FlatOption<TValue>[]>(
     props.loadOptions ? [] : filterLocalOptions(props.options, inputState.val),
   );
@@ -137,6 +151,11 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     option: SelectOption<TValue>;
     selected: State<boolean>;
   }> = [];
+  let renderedCreateEntry: {
+    element: HTMLDivElement;
+    highlighted: State<boolean>;
+    index: number;
+  } | null = null;
   const menuId = makeId("van-select-menu");
   const listboxId = makeId("van-select-listbox");
   const requestManager = props.loadOptions
@@ -148,6 +167,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
 
   const placeholder = props.placeholder ?? "Select...";
   const loadingText = props.loadingText ?? "Loading options...";
+  const creatingText = props.creatingText ?? "Creating option...";
   const noOptionsText =
     props.noOptionsText ?? props.emptyText ?? "No options found";
 
@@ -177,12 +197,69 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       entry.element.dataset.highlighted = String(highlighted);
       entry.element.dataset.selected = String(selected);
     }
+
+    if (renderedCreateEntry) {
+      const highlighted = highlightIndex.val === renderedCreateEntry.index;
+      renderedCreateEntry.highlighted.val = highlighted;
+      renderedCreateEntry.element.dataset.highlighted = String(highlighted);
+    }
+
+    const activeEntry =
+      renderedOptionEntries.find((entry) => entry.index === highlightIndex.val)
+        ?.element ??
+      (renderedCreateEntry?.index === highlightIndex.val
+        ? renderedCreateEntry.element
+        : null);
+    if (activeEntry) {
+      inputElement.setAttribute("aria-activedescendant", activeEntry.id);
+    } else {
+      inputElement.removeAttribute("aria-activedescendant");
+    }
+  };
+
+  const getVisibleOptionValues = () =>
+    visibleOptions.val.map(({ option }) => option);
+
+  const isCreateOptionVisible = () => {
+    if (!props.onCreateOption || asyncState.val !== "success") {
+      return false;
+    }
+
+    const query = inputState.val.trim();
+    if (!query) {
+      return false;
+    }
+    const predicate =
+      props.isCreateOptionVisible ?? shouldShowCreateOptionByDefault;
+    return predicate(query, getVisibleOptionValues());
+  };
+
+  const getMenuEntryCount = () =>
+    visibleOptions.val.length + (isCreateOptionVisible() ? 1 : 0);
+
+  const getNextMenuHighlightIndex = (direction: 1 | -1) => {
+    const entryCount = getMenuEntryCount();
+    if (entryCount === 0) {
+      return -1;
+    }
+
+    let index = highlightIndex.val;
+    for (let attempts = 0; attempts < entryCount; attempts += 1) {
+      index = (index + direction + entryCount) % entryCount;
+      const option = visibleOptions.val[index]?.option;
+      if (!option?.disabled) {
+        return index;
+      }
+    }
+
+    return -1;
   };
 
   const applyLocalSearch = () => {
     visibleOptions.val = filterLocalOptions(props.options, inputState.val);
     asyncState.val = "success";
     asyncError.val = null;
+    creationError.val = null;
     refreshHighlight();
   };
 
@@ -193,6 +270,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
 
     asyncState.val = "loading";
     asyncError.val = null;
+    creationError.val = null;
     syncMenuDom();
 
     const result = await requestManager.request(inputState.val);
@@ -289,6 +367,33 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
     syncValueDom();
     syncRenderedOptions();
     positionMenu();
+  };
+
+  const createOption = async () => {
+    const query = inputState.val.trim();
+    if (!props.onCreateOption || isCreating.val || !isCreateOptionVisible()) {
+      return;
+    }
+
+    isCreating.val = true;
+    asyncError.val = null;
+    syncValueDom();
+    syncMenuDom();
+
+    try {
+      const option = await props.onCreateOption(query);
+      isCreating.val = false;
+      asyncState.val = "success";
+      selectOption(option);
+    } catch (error) {
+      isCreating.val = false;
+      asyncState.val = "success";
+      creationError.val =
+        error instanceof Error ? error.message : "Failed to create option";
+      highlightIndex.val = -1;
+      syncValueDom();
+      syncMenuDom();
+    }
   };
 
   const handleBackspace = () => {
@@ -403,21 +508,13 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
         case "ArrowDown":
           event.preventDefault();
           openMenu();
-          highlightIndex.val = getNextHighlightIndex(
-            visibleOptions.val,
-            highlightIndex.val,
-            1,
-          );
+          highlightIndex.val = getNextMenuHighlightIndex(1);
           syncRenderedOptions();
           break;
         case "ArrowUp":
           event.preventDefault();
           openMenu();
-          highlightIndex.val = getNextHighlightIndex(
-            visibleOptions.val,
-            highlightIndex.val,
-            -1,
-          );
+          highlightIndex.val = getNextMenuHighlightIndex(-1);
           syncRenderedOptions();
           break;
         case "Enter": {
@@ -426,6 +523,14 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
           }
 
           event.preventDefault();
+          if (
+            isCreateOptionVisible() &&
+            highlightIndex.val === visibleOptions.val.length
+          ) {
+            void createOption();
+            break;
+          }
+
           const highlighted =
             highlightIndex.val >= 0
               ? visibleOptions.val[highlightIndex.val]?.option
@@ -435,6 +540,8 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
                 : undefined;
           if (highlighted) {
             selectOption(highlighted);
+          } else if (isCreateOptionVisible()) {
+            void createOption();
           }
           break;
         }
@@ -568,16 +675,28 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
   const renderMenu = () => {
     if (!isOpen.val) {
       renderedOptionEntries = [];
+      renderedCreateEntry = null;
+      inputElement.removeAttribute("aria-activedescendant");
       menu.replaceChildren();
       return;
     }
 
+    if (isCreating.val) {
+      renderedOptionEntries = [];
+      renderedCreateEntry = null;
+      inputElement.removeAttribute("aria-activedescendant");
+      setMessage(menu, "status", creatingText);
+      return;
+    }
+
     if (asyncState.val === "loading") {
+      inputElement.removeAttribute("aria-activedescendant");
       setMessage(menu, "status", loadingText);
       return;
     }
 
     if (asyncState.val === "error") {
+      inputElement.removeAttribute("aria-activedescendant");
       const formatter = props.errorText;
       const message =
         typeof formatter === "function"
@@ -587,8 +706,11 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       return;
     }
 
-    if (visibleOptions.val.length === 0) {
+    const showCreateOption = isCreateOptionVisible();
+    if (visibleOptions.val.length === 0 && !showCreateOption) {
       renderedOptionEntries = [];
+      renderedCreateEntry = null;
+      inputElement.removeAttribute("aria-activedescendant");
       setMessage(menu, "note", noOptionsText);
       return;
     }
@@ -627,6 +749,7 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
             "data-disabled": String(Boolean(item.option.disabled)),
             "data-highlighted": "false",
             "data-selected": "false",
+            id: makeId("van-select-option"),
             onclick: () => selectOption(item.option),
             onpointerdown: (event: PointerEvent) => {
               event.preventDefault();
@@ -651,9 +774,61 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       }
     }
 
+    renderedCreateEntry = null;
+    if (showCreateOption) {
+      const query = inputState.val.trim();
+      const index = visibleOptions.val.length;
+      const highlighted = van.state(highlightIndex.val === index);
+      const createOptionElement = div(
+        {
+          "aria-selected": "false",
+          class: "van-select__option van-select__option--create",
+          "data-disabled": "false",
+          "data-highlighted": "false",
+          "data-selected": "false",
+          id: makeId("van-select-create-option"),
+          onclick: () => void createOption(),
+          onpointerdown: (event: PointerEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+          },
+          role: "option",
+        },
+        normalizeChild(
+          props.formatCreateOptionLabel
+            ? props.formatCreateOptionLabel(query)
+            : `Create “${query}”`,
+        ),
+      );
+      renderedCreateEntry = {
+        element: createOptionElement,
+        highlighted,
+        index,
+      };
+      listbox.append(createOptionElement);
+    }
+
     renderedOptionEntries = entries;
     syncRenderedOptions();
-    menu.replaceChildren(listbox);
+    const menuNodes: Node[] = [];
+    if (creationError.val) {
+      const formatter = props.errorText;
+      const message =
+        typeof formatter === "function"
+          ? formatter(creationError.val)
+          : (formatter ?? creationError.val);
+      menuNodes.push(
+        div(
+          {
+            class: "van-select__message van-select__message--error",
+            role: "alert",
+          },
+          message,
+        ),
+      );
+    }
+    menuNodes.push(listbox);
+    menu.replaceChildren(...menuNodes);
   };
 
   van.add(portal, menu);
@@ -732,6 +907,9 @@ export const Select = <TValue>(props: SelectProps<TValue>): HTMLDivElement => {
       props.focusOnOpen === false && !isOpen.val,
     );
     inputElement.value = inputState.val;
+    inputElement.disabled = Boolean(props.disabled);
+    inputElement.readOnly = isCreating.val;
+    inputElement.setAttribute("aria-busy", String(isCreating.val));
     inputElement.placeholder = placeholderText(
       selectionState.val,
       multiple,

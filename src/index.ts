@@ -2,6 +2,8 @@ import "./ui/styles.css";
 
 export type {
   SelectAsyncState,
+  SelectCreateOptionFormatLabel,
+  SelectCreateOptionVisibility,
   SelectFormatLabel,
   SelectOption,
   SelectOptionFormatLabel,

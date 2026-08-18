@@ -478,6 +478,22 @@ const asyncMultiSelect = makeSelect({
     ),
 });
 
+const creatableValue = van.state<SelectOption<string>[]>([]);
+const creatableInput = van.state("");
+const creatableSelect = makeSelect({
+  multiple: true,
+  options: localVehicleOptions,
+  value: creatableValue,
+  inputValue: creatableInput,
+  onCreateOption: async (query: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return option(`custom-${query.toLowerCase().replaceAll(" ", "-")}`, query);
+  },
+  formatCreateOptionLabel: (query: string) => `Create “${query}”`,
+  creatingText: "Creating vehicle...",
+  placeholder: "Select or create a vehicle",
+});
+
 const loadingValue = van.state<SelectOption<string> | null>(null);
 const loadingInput = van.state("a");
 const loadingSelect = makeSelect({
@@ -697,8 +713,36 @@ Select({
   ],
 });
 
-const loadingCard = createScenarioCard({
+const creatableCard = createScenarioCard({
   eyebrow: "Scenario 8",
+  title: "Create missing options",
+  description:
+    "A missing exact match becomes a keyboard-accessible create action. The resolved option joins the controlled multi-select value.",
+  snippet: `const value = van.state<SelectOption<string>[]>([]);
+const inputValue = van.state("");
+
+Select({
+  multiple: true,
+  options: localVehicleOptions,
+  value,
+  inputValue,
+  onCreateOption: async (query) => createVehicleOption(query),
+  formatCreateOptionLabel: (query) => \`Create “\${query}”\`,
+  creatingText: "Creating vehicle...",
+});`,
+  live: attachScenario(
+    "Create missing options",
+    "Local creation",
+    creatableSelect,
+  ),
+  output: [
+    { label: "selection", value: () => creatableValue.val },
+    { label: "query", value: () => creatableInput.val },
+  ],
+});
+
+const loadingCard = createScenarioCard({
+  eyebrow: "Scenario 9",
   title: "Loading state",
   description:
     "A delayed request keeps the loading message visible long enough to validate the in-flight state.",
@@ -723,7 +767,7 @@ Select({
 });
 
 const emptyCard = createScenarioCard({
-  eyebrow: "Scenario 9",
+  eyebrow: "Scenario 10",
   title: "Empty state",
   description:
     "Returning an empty result set should render the configured localized copy and leave the value untouched.",
@@ -746,7 +790,7 @@ Select({
 });
 
 const errorCard = createScenarioCard({
-  eyebrow: "Scenario 10",
+  eyebrow: "Scenario 11",
   title: "Error state",
   description:
     "Rejected requests should surface an error message from the provided formatter.",
@@ -795,7 +839,7 @@ const themeSelect = makeSelect({
 });
 
 const themeCard = createScenarioCard({
-  eyebrow: "Scenario 11",
+  eyebrow: "Scenario 12",
   title: "Custom theme",
   description:
     "This panel uses obvious CSS variable overrides and a theme class to prove the component can be restyled without changing markup.",
@@ -841,7 +885,14 @@ const sections: DemoSection[] = [
       "Async search, loading, empty, and error cases, including the multi-select remote flow.",
     eyebrow: "Async",
     id: "async-states",
-    items: [asyncCard, asyncMultiCard, loadingCard, emptyCard, errorCard],
+    items: [
+      asyncCard,
+      asyncMultiCard,
+      creatableCard,
+      loadingCard,
+      emptyCard,
+      errorCard,
+    ],
     title: "Remote states",
   },
 ];

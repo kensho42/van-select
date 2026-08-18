@@ -139,6 +139,31 @@ Select({
 });
 ```
 
+### Create missing options
+
+Pass `onCreateOption(query)` to offer a keyboard-accessible create action
+whenever the trimmed query has no case-insensitive exact label match. The
+resolved option is selected automatically; rejected promises use the normal
+error state and preserve the query for retry.
+
+```ts
+Select({
+  multiple: true,
+  options,
+  value,
+  inputValue,
+  onCreateOption: async (query) => {
+    const created = await createTag(query);
+    return { value: created.id, label: created.name };
+  },
+  formatCreateOptionLabel: (query) => `Create “${query}”`,
+  creatingText: "Creating tag...",
+});
+```
+
+Use `isCreateOptionVisible(query, visibleOptions)` to override the default
+exact-match rule, or omit `onCreateOption` when creation is not permitted.
+
 ### Props
 
 - `options`
@@ -152,6 +177,10 @@ Select({
 - `themeClass?`
 - `debounceMs?`
 - `loadOptions?`
+- `onCreateOption?`
+- `formatCreateOptionLabel?`
+- `isCreateOptionVisible?`
+- `creatingText?`
 - `loadingText?`
 - `emptyText?`
 - `noOptionsText?`
@@ -181,6 +210,7 @@ The demo in [demo](/Users/kren/Documents/van-select/demo) includes scenarios for
 - disabled state
 - clearable state
 - async search
+- creatable options
 - loading, empty, and error states
 - custom theming
 
